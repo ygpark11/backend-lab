@@ -29,7 +29,7 @@ messaging.onBackgroundMessage((payload) => {
         const notificationTitle = payload.data?.title || 'PS Tracker';
         const notificationOptions = {
             body: payload.data?.body || '새로운 알림이 도착했습니다.',
-            icon: '/favicon.ico',
+            icon: '/icon-192.png',
             data: {
                 url: payload.data?.url || '/'
             }
