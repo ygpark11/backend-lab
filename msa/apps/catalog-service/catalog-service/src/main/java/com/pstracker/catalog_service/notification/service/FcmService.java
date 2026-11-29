@@ -1,5 +1,6 @@
 package com.pstracker.catalog_service.notification.service;
 
+import com.google.firebase.FirebaseApp;
 import com.google.firebase.messaging.*;
 import com.pstracker.catalog_service.notification.domain.FcmToken;
 import com.pstracker.catalog_service.notification.repository.FcmTokenRepository;
@@ -26,6 +27,11 @@ public class FcmService {
     private final FcmTokenRepository fcmTokenRepository;
 
     public void sendMessage(String token, String title, String body) {
+        if (FirebaseApp.getApps().isEmpty()) {
+            log.error("FirebaseApp이 초기화되지 않아 FCM 단건 전송을 중단합니다.");
+            return;
+        }
+
         try {
             Notification notification = Notification.builder()
                     .setTitle(title)
@@ -45,8 +51,8 @@ public class FcmService {
         }
     }
 
-    public void sendMulticastMessage(List<FcmToken> fcmTokens, String title, String body, Map<String, String> fcmData) {
-        if (fcmTokens == null || fcmTokens.isEmpty()) return;
+    public int sendMulticastMessage(List<FcmToken> fcmTokens, String title, String body, Map<String, String> fcmData) {
+        if (fcmTokens == null || fcmTokens.isEmpty()) return 0;
 
         // 현재 한국 시간 기준으로 야간 시간대(22:00 ~ 08:00)인지 판별
         LocalTime now = LocalTime.now(ZoneId.of("Asia/Seoul"));
@@ -63,11 +69,18 @@ public class FcmService {
 
         if (targetTokens.isEmpty()) {
             log.debug("모든 대상이 야간 스텔스 모드 중입니다. 발송을 취소합니다.");
-            return;
+            return 0;
+        }
+
+        if (FirebaseApp.getApps().isEmpty()) {
+            log.error("FirebaseApp이 초기화되지 않아 FCM Multicast 전송을 중단합니다. (대상: {}건)", targetTokens.size());
+            return 0;
         }
 
         List<String> tokens = targetTokens.stream().map(FcmToken::getToken).toList();
         List<FcmToken> deadTokens = new ArrayList<>();
+        Map<String, String> safeData = fcmData != null ? fcmData : Map.of();
+        int totalSuccessCount = 0;
 
         // FCM은 한 번에 최대 500개의 토큰만 전송 가능 -> 500개씩 청크(Chunk) 분할
         int batchSize = 500;
@@ -76,7 +89,7 @@ public class FcmService {
             List<String> batchTokens = tokens.subList(i, endIndex);
             List<FcmToken> batchFcmTokens = targetTokens.subList(i, endIndex); // targetTokens 사용
 
-            String relativeUrl = fcmData.getOrDefault("url", "/");
+            String relativeUrl = safeData.getOrDefault("url", "/");
             String absoluteLink = appBaseUrl + relativeUrl;
 
             MulticastMessage message = MulticastMessage.builder()
@@ -84,7 +97,7 @@ public class FcmService {
                             .setTitle(title)
                             .setBody(body)
                             .build())
-                    .putAllData(fcmData)
+                    .putAllData(safeData)
                     .setWebpushConfig(WebpushConfig.builder()
                             .setFcmOptions(WebpushFcmOptions.builder()
                                     .setLink(absoluteLink)
@@ -95,13 +108,15 @@ public class FcmService {
 
             try {
                 BatchResponse response = FirebaseMessaging.getInstance().sendEachForMulticast(message);
+                totalSuccessCount += response.getSuccessCount();
                 log.info("[FCM Batch] 발송 성공: {}, 실패: {}", response.getSuccessCount(), response.getFailureCount());
 
                 if (response.getFailureCount() > 0) {
                     List<SendResponse> responses = response.getResponses();
                     for (int j = 0; j < responses.size(); j++) {
                         if (!responses.get(j).isSuccessful()) {
-                            String errorCode = Optional.ofNullable(responses.get(j).getException().getMessagingErrorCode())
+                            String errorCode = Optional.ofNullable(responses.get(j).getException())
+                                    .map(FirebaseMessagingException::getMessagingErrorCode)
                                     .map(Enum::name)
                                     .orElse("UNKNOWN_ERROR");
 
@@ -121,5 +136,7 @@ public class FcmService {
             fcmTokenRepository.deleteAll(deadTokens);
             log.debug("수명이 다한 FCM 토큰 {}개를 DB에서 삭제했습니다.", deadTokens.size());
         }
+
+        return totalSuccessCount;
     }
 }

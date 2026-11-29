@@ -37,8 +37,12 @@ public class PushScheduler {
             List<FcmToken> allTokens = fcmTokenRepository.findAllWithMember();
             if (!allTokens.isEmpty()) {
                 Map<String, String> fcmData = Map.of("url", "/games?isClosingSoon=true");
-                fcmService.sendMulticastMessage(allTokens, title, body, fcmData);
-                log.info("마감 임박 푸시 발송 완료 (대상자: {}명)", allTokens.size());
+                int sentCount = fcmService.sendMulticastMessage(allTokens, title, body, fcmData);
+                if (sentCount > 0) {
+                    log.info("마감 임박 푸시 발송 완료 (성공: {}/{}건)", sentCount, allTokens.size());
+                } else {
+                    log.warn("마감 임박 푸시 발송 성공 건수가 0건입니다. (대상 토큰: {}건)", allTokens.size());
+                }
             } else {
                 log.info("발송 가능한 FCM 토큰이 없습니다.");
             }
@@ -63,8 +67,12 @@ public class PushScheduler {
             List<FcmToken> allTokens = fcmTokenRepository.findAllWithMember();
             if (!allTokens.isEmpty()) {
                 Map<String, String> fcmData = Map.of("url", "/games?isNewDiscount=true");
-                fcmService.sendMulticastMessage(allTokens, title, body, fcmData);
-                log.info("신규 할인 푸시 발송 완료 (대상자: {}명)", allTokens.size());
+                int sentCount = fcmService.sendMulticastMessage(allTokens, title, body, fcmData);
+                if (sentCount > 0) {
+                    log.info("신규 할인 푸시 발송 완료 (성공: {}/{}건)", sentCount, allTokens.size());
+                } else {
+                    log.warn("신규 할인 푸시 발송 성공 건수가 0건입니다. (대상 토큰: {}건)", allTokens.size());
+                }
             } else {
                 log.info("발송 가능한 FCM 토큰이 없습니다.");
             }

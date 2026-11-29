@@ -7,7 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.ClassPathResource;
 
-import javax.annotation.PostConstruct;
+import jakarta.annotation.PostConstruct;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -36,7 +36,7 @@ public class FirebaseConfig {
         }
     }
 
-    private GoogleCredentials loadCredentials() throws IOException {
+    protected GoogleCredentials loadCredentials() throws IOException {
         String configPath = System.getenv("FIREBASE_CONFIG_PATH");
 
         if (configPath != null && !configPath.isEmpty()) {

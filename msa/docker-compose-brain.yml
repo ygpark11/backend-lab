@@ -38,6 +38,7 @@ services:
       - "JAVA_TOOL_OPTIONS=-Xms512M -Xmx1024M"
       - CRAWLER_PRIMARY_URL=http://10.0.0.61:5000
       - CRAWLER_SECONDARY_URL=http://10.0.0.161:5000
+      - FIREBASE_CONFIG_PATH=${FIREBASE_CONFIG_PATH:-/app/firebase-service-account.json}
     volumes:
       - ./firebase-service-account.json:/app/firebase-service-account.json
       - ./logs/backend:/var/log/pstracker
