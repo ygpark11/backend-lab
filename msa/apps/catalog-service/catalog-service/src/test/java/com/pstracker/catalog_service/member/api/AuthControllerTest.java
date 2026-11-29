@@ -20,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
@@ -29,6 +30,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -88,5 +91,16 @@ class AuthControllerTest {
         mockMvc.perform(post("/api/v1/auth/reissue")
                         .cookie(new Cookie(AuthConstants.REFRESH_TOKEN, "access-token-in-refresh-cookie")))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("빈 이메일/비밀번호로 /login 요청 시 400 Bad Request를 반환하고 서비스를 호출하지 않는다")
+    void login_blankFields_returns400() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"\",\"password\":\"\"}"))
+                .andExpect(status().isBadRequest());
+
+        verify(memberService, never()).login(any());
     }
 }

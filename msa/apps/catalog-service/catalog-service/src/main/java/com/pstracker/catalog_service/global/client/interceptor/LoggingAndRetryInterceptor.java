@@ -8,6 +8,7 @@ import org.springframework.http.client.ClientHttpRequestInterceptor;
 import org.springframework.http.client.ClientHttpResponse;
 
 import java.io.IOException;
+import java.net.URI;
 import java.util.Set;
 
 /**
@@ -29,7 +30,7 @@ public class LoggingAndRetryInterceptor implements ClientHttpRequestInterceptor 
     public ClientHttpResponse intercept(HttpRequest request, byte[] body, ClientHttpRequestExecution execution) throws IOException {
         HttpMethod httpMethod = request.getMethod();
         String method = httpMethod.toString();
-        String url = request.getURI().toString();
+        String url = sanitizeUri(request.getURI());
         long start = System.currentTimeMillis();
         int maxAttempts = IDEMPOTENT_METHODS.contains(httpMethod) ? MAX_ATTEMPTS : 1;
 
@@ -62,5 +63,21 @@ public class LoggingAndRetryInterceptor implements ClientHttpRequestInterceptor 
         }
 
         throw lastException;
+    }
+
+    /** 쿼리 스트링에 API 키·토큰 등이 포함되더라도 로그에 평문 노출되지 않도록 경로까지만 추출 */
+    static String sanitizeUri(URI uri) {
+        if (uri == null) return "";
+        StringBuilder sb = new StringBuilder();
+        if (uri.getScheme() != null) {
+            sb.append(uri.getScheme()).append("://");
+        }
+        if (uri.getRawAuthority() != null) {
+            sb.append(uri.getRawAuthority());
+        }
+        if (uri.getRawPath() != null) {
+            sb.append(uri.getRawPath());
+        }
+        return sb.toString();
     }
 }

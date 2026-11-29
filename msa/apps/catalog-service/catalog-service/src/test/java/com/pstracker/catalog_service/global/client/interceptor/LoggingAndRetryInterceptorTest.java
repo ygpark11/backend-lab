@@ -59,6 +59,17 @@ class LoggingAndRetryInterceptorTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
     }
 
+    @Test
+    @DisplayName("로그 출력용 URI 정제 시 쿼리 스트링(API 키 등)이 제거되어야 한다")
+    void sanitizeUri_stripsQueryString() {
+        URI uri = URI.create("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=SECRET_KEY_123");
+
+        String sanitized = LoggingAndRetryInterceptor.sanitizeUri(uri);
+
+        assertThat(sanitized).isEqualTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent");
+        assertThat(sanitized).doesNotContain("SECRET_KEY_123");
+    }
+
     private HttpRequest mockRequest(HttpMethod method) {
         return new MockClientHttpRequest(method, URI.create("http://localhost:8080/test"));
     }

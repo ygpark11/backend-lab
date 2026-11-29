@@ -27,10 +27,4 @@ public class InsightsController {
         List<TrendingGameResponse> all = insightsService.getTrendingGames();
         return ResponseEntity.ok(all.stream().limit(Math.min(limit, 20)).toList());
     }
-
-    @PostMapping("/refresh")
-    public ResponseEntity<Void> refreshInsightsCache() {
-        insightsService.refreshInsightsCache();
-        return ResponseEntity.ok().build();
-    }
 }

@@ -64,6 +64,8 @@ crawler:
 
 app:
   base-url: https://ps-signal.com
+  cors:
+    allowed-origins: http://localhost:5173,http://localhost
 
 meilisearch:
   enabled: ${MEILISEARCH_ENABLED:false}

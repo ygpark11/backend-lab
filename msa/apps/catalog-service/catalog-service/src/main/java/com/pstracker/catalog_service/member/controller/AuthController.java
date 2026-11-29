@@ -7,6 +7,7 @@ import com.pstracker.catalog_service.member.dto.MemberLoginRequest;
 import com.pstracker.catalog_service.member.service.MemberService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -46,7 +47,7 @@ public class AuthController {
      * 로그인 API
      */
     @PostMapping("/login")
-    public ResponseEntity<Void> login(@RequestBody MemberLoginRequest request, HttpServletResponse response) {
+    public ResponseEntity<Void> login(@Valid @RequestBody MemberLoginRequest request, HttpServletResponse response) {
         // 1. 서비스 로직은 그대로 사용 (인증 및 토큰 생성)
         JwtToken jwtToken = memberService.login(request);
 

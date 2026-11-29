@@ -36,6 +36,9 @@ public class SecurityConfig {
     @Value("${crawler.secret-key}")
     private String internalSecretKey;
 
+    @Value("${app.cors.allowed-origins:http://localhost:5173,http://localhost}")
+    private List<String> allowedOrigins;
+
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
@@ -122,14 +125,8 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        // 개발용(5173)과 배포용(80, 포트 생략) 둘 다 허용
-        configuration.setAllowedOrigins(List.of(
-                "http://localhost:5173",     // 1. 로컬 개발용 (React npm run dev)
-                "http://localhost",          // 2. 로컬 도커 or Nginx 내부 통신
-                "http://ps-signal.com",      // 3. 운영 서버 도메인
-                "https://ps-signal.com",     // 3. 운영 서버 도메인
-                "https://www.ps-signal.com"  // 3. 운영 서버 도메인
-        ));
+        // 프로파일별 허용 Origin (application.yml 기본: 로컬/도커, application-prod.yml: HTTPS 운영 도메인)
+        configuration.setAllowedOrigins(allowedOrigins);
 
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
