@@ -44,12 +44,14 @@ self.addEventListener('notificationclick', function(event) {
     console.debug('[SW] 알림 클릭: ', event.notification);
     event.notification.close();
 
-    let relativeUrl = '/';
-    if (event.notification.data?.url) {
-        relativeUrl = event.notification.data.url;
-    } else if (event.notification.data?.FCM_MSG?.notification?.click_action) {
-        relativeUrl = event.notification.data.FCM_MSG.notification.click_action;
-    }
+    const notificationData = event.notification.data || {};
+    const fcmMsg = notificationData.FCM_MSG || {};
+    let relativeUrl =
+        notificationData.url ||
+        fcmMsg.data?.url ||
+        fcmMsg.fcmOptions?.link ||
+        fcmMsg.notification?.click_action ||
+        '/';
 
     const isSafeUrl = relativeUrl.startsWith('/') || relativeUrl.startsWith(self.location.origin);
     if (!isSafeUrl) {
@@ -76,9 +78,10 @@ self.addEventListener('notificationclick', function(event) {
 
         if (existingClient) {
             return existingClient.focus().then((client) => {
-                if (client) {
+                if (client && 'navigate' in client) {
                     return client.navigate(absoluteUrl);
                 }
+                return existingClient.navigate ? existingClient.navigate(absoluteUrl) : undefined;
             });
         }
         

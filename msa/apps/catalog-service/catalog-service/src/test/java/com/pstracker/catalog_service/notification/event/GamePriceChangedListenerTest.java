@@ -105,7 +105,12 @@ public class GamePriceChangedListenerTest {
                 ((java.util.Collection<?>) items).size() == 2
         ));
 
-        verify(fcmService, times(2)).sendMulticastMessage(anyList(), anyString(), anyString(), anyMap());
+        verify(fcmService, times(2)).sendMulticastMessage(
+                anyList(),
+                anyString(),
+                anyString(),
+                eq(Map.of("url", "/games?game=100", "gameId", "100"))
+        );
     }
 
     @Test

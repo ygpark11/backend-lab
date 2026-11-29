@@ -527,7 +527,31 @@ const GameListPage = () => {
         syncFilterFromUrl();
     }, [searchParams]);
 
+    // FCM 알림 딥링크(?game=123)로 진입 시 게임 목록을 배경으로 깔고 상세 모달 자동 오픈
+    const deepLinkGameId = searchParams.get('game');
     useEffect(() => {
+        if (!deepLinkGameId || !/^\d+$/.test(deepLinkGameId)) return;
+
+        const cleanParams = new URLSearchParams(searchParams);
+        cleanParams.delete('game');
+        const cleanSearch = cleanParams.toString() ? `?${cleanParams.toString()}` : '';
+
+        // 모달을 닫았을 때 ?game= 파라미터가 남아 다시 열리지 않도록 background에서 game 제거
+        const cleanBackground = {
+            ...location,
+            pathname: location.pathname,
+            search: cleanSearch,
+        };
+
+        navigate(`/games/${deepLinkGameId}`, {
+            replace: true,
+            state: { background: cleanBackground },
+        });
+    }, [deepLinkGameId]);
+
+    useEffect(() => {
+        if (/^\d+$/.test(searchParams.get('game') || '')) return;
+
         const params = new URLSearchParams();
         if (filter.keyword) params.set('keyword', filter.keyword);
         if (filter.genre) params.set('genre', filter.genre);

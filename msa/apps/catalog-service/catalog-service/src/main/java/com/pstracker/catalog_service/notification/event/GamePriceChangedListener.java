@@ -44,7 +44,8 @@ public class GamePriceChangedListener {
 
         List<Wishlist> wishlists = wishlistRepository.findAllByGameIdWithMember(gameId);
 
-        if (wishlists.isEmpty()) return;
+        if (wishlists.isEmpty())
+            return;
 
         String shortGameName = event.gameName().length() > 20
                 ? event.gameName().substring(0, 20) + "..."
@@ -76,7 +77,8 @@ public class GamePriceChangedListener {
                     dbTitle = "[할인 시작] " + event.gameName();
                     pushTitle = "할인이 시작되었어요! " + shortGameName;
                     message = String.format("목표가(%s원)까진 아직 멀었지만, 현재 %s원(%d%% 할인)으로 떨어졌습니다.",
-                            String.format("%,d", targetPrice), String.format("%,d", currentPrice), event.discountRate());
+                            String.format("%,d", targetPrice), String.format("%,d", currentPrice),
+                            event.discountRate());
                 }
             } else {
                 // 시나리오 C: 일반 찜 (목표가 없음)
@@ -112,7 +114,10 @@ public class GamePriceChangedListener {
 
                 if (!memberTokens.isEmpty()) {
                     try {
-                        Map<String, String> fcmData = Map.of("url", "/games?game=" + gameId);
+                        Map<String, String> fcmData = Map.of(
+                                "url", "/games?game=" + gameId,
+                                "gameId", String.valueOf(gameId)
+                        );
 
                         fcmService.sendMulticastMessage(memberTokens, fcmTitles.get(i), fcmBodies.get(i), fcmData);
                     } catch (Exception e) {

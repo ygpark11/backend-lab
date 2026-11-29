@@ -180,6 +180,7 @@ const Navbar = () => {
             const title = payload.notification?.title || payload.title || payload.data?.title || '새로운 알림';
             const body = payload.notification?.body || payload.body || payload.data?.body || '';
             const pushGameId = payload.data?.gameId || payload.gameId;
+            const pushUrl = payload.data?.url || payload.fcmOptions?.link;
 
             const toastStyle = "w-[340px] sm:w-[380px] max-w-[90vw] mx-auto bg-base shadow-2xl rounded-2xl pointer-events-auto flex flex-col gap-2 p-4 transition-all hover:bg-surface cursor-pointer border";
 
@@ -203,9 +204,18 @@ const Navbar = () => {
                              if (pushGameId) {
                                  const currentBackground = location.state?.background || location;
                                  navigate(`/games/${pushGameId}`, { state: { background: currentBackground } });
-                             } else {
-                                 toggleNotificationRef.current?.();
+                                 return;
                              }
+                             if (pushUrl) {
+                                 try {
+                                     const parsed = new URL(pushUrl, window.location.origin);
+                                     if (parsed.origin === window.location.origin) {
+                                         navigate(`${parsed.pathname}${parsed.search}${parsed.hash}`);
+                                         return;
+                                     }
+                                 } catch { /* 잘못된 URL은 아래 알림창 폴백 */ }
+                             }
+                             toggleNotificationRef.current?.();
                          }}>
                         <span className="font-black text-sm sm:text-base text-green-600 dark:text-green-500 flex items-center gap-2">
                             <Bell className="w-5 h-5"/> {title}
