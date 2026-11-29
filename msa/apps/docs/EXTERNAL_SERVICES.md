@@ -34,7 +34,7 @@ flowchart LR
 
 #### ③ 공식 라이브러리 제거 (Dependency Diet)
 * **Problem:** `spring-ai` 등 편의성 라이브러리가 무겁고, Google AI Studio의 Native 엔드포인트와 호환성 문제(404) 발생.
-* **Solution:** 무거운 라이브러리를 걷어내고, Spring Boot 내장 **`RestClient`**를 사용하여 HTTP 요청을 직접 구현.
+* **Solution:** 무거운 라이브러리를 걷어내고, Spring Boot 내장 **`RestClient` (`JdkClientHttpRequestFactory`)**로 직접 호출하도록 구현. API 키는 쿼리 파라미터 대신 **`x-goog-api-key` 헤더**로 전달하고, HTTP 로깅 인터셉터에서 쿼리 스트링을 제외해 키가 로그에 평문 노출되지 않도록 차단.
 
 ---
 
@@ -47,8 +47,9 @@ flowchart LR
 * **Problem:** FCM 서버와의 통신(Network I/O)은 지연될 수 있으며, 이로 인해 메인 로직(가격 갱신 트랜잭션)이 길어지는 것은 위험함.
 * **Solution:** 이벤트 리스너에 **`@Async`**를 적용하여, 알림 발송 로직을 별도 스레드에서 비동기로 처리. 알림 발송이 실패하더라도 가격 갱신 로직에는 영향을 주지 않도록 격리.
 
-### 📱 토큰 관리 (1:N)
-* **Strategy:** 사용자가 PC와 모바일 등 여러 기기에서 로그인할 수 있으므로, `Member`와 `FcmToken`을 1:N 관계로 설계하여 등록된 모든 기기에 동시 발송.
+### 📱 토큰 관리 (1:N) 및 Web Push 표준 설정
+* **Strategy:** 사용자가 PC와 모바일 등 여러 기기에서 로그인할 수 있으므로, `Member`와 `FcmToken`을 1:N 관계로 설계하여 등록된 모든 기기에 동시 발송하고, 발송 시 `UNREGISTERED` / `INVALID_ARGUMENT`로 응답된 만료 토큰은 DB에서 자동 삭제.
+* **Web Push (RFC 8030) 헤더:** `WebpushConfig`에 `Urgency: high`(Android Doze·iOS PWA 절전 지연 방지)와 `TTL: 86400`(24시간 초과 시 만료 처리로 장기 미접속 기기 알림 폭탄 방지)을 적용하고, 알림 아이콘(`/icon-192.png`) 및 딥링크(`fcmOptions.link`)를 함께 구성.
 
 ---
 

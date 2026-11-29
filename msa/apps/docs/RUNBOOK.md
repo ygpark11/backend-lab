@@ -31,6 +31,7 @@ OAUTH_CLIENT_SECRET=your_google_client_secret
 # [External API]
 DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...
 GOOGLE_AI_KEY=your_gemini_api_key
+FIREBASE_CONFIG_PATH=/app/firebase-service-account.json  # docker-compose-brain.yml 기본값과 동일 (호스트 ./firebase-service-account.json 볼륨 마운트 필수)
 
 # [Search — Meilisearch (프로덕션 필수, 최소 16바이트 이상)]
 MEILI_MASTER_KEY=your_48_char_hex_master_key

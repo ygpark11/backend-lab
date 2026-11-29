@@ -184,6 +184,7 @@
   * **Spring Boot 4 스타터 모듈화:** `spring-boot-starter-web` → `spring-boot-starter-webmvc`, `spring-boot-starter-aop` → `spring-boot-starter-aspectj`로 전환하고, 테스트 계층에는 `spring-boot-starter-webmvc-test`, `spring-boot-starter-security-test`를 추가해 변경된 `@WebMvcTest`(`org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest`) 패키지 경로에 대응.
   * **OpenFeign QueryDSL 7.7 전환:** `io.github.openfeign.querydsl:querydsl-jpa:7.7` + `querydsl-apt:7.7:jpa`로 교체. `@QueryProjection`을 Java `record` 생성자에 직접 적용 가능해져 남은 DTO 3종(`GameGenreResult`, `GameSearchResponse`, `WishlistResponse`)까지 전 DTO를 불변 `record`로 통일(`GameRepositoryCustomImpl`의 `.sum()` → `.sumLong()` 변경).
   * **Jackson 3 패키지 전환 & 외부 계약 보호:** `ObjectMapper` 등이 `tools.jackson.*`로 이동함에 따라 직렬화 코드를 전환하고(`com.fasterxml.jackson.annotation.*` 유지), `DtoJsonContractTest`를 추가해 프론트엔드와의 기존 JSON 키 계약을 검증.
+  * **Spring 7의 레거시 `javax.annotation.PostConstruct` 제거 대응:** `firebase-admin` 전이 의존성에 `javax.annotation-api`가 남아 있어 `FirebaseConfig.init()`이 컴파일·Mock 테스트·헬스체크를 모두 통과했으나, Spring 7 `CommonAnnotationBeanPostProcessor`가 레거시 어노테이션을 무시하면서 운영 FCM 발송 시 `FirebaseApp [DEFAULT] doesn't exist` 장애 발생. `jakarta.annotation.PostConstruct`로 전환하고 실제 Spring 컨텍스트 기동 회귀 테스트(`FirebaseConfigTest`) 및 `FcmService` 미초기화 가드를 추가해 재발을 방지.
 
 ### 🛡️ Case 22. 캐시·트랜잭션 AOP 우선순위 및 `@Async` 이벤트 리스너 커넥션 점유 해소
 * **문제 발견:**
