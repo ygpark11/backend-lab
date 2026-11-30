@@ -27,6 +27,16 @@ public class GameScouterService {
             Integer lowestPrice,
             LocalDate releaseDate,
             List<GameDetailResponse.PriceHistoryDto> history) {
+        return calculateDefenseTier(originalPrice, currentPrice, lowestPrice, releaseDate, history, null);
+    }
+
+    public GameDetailResponse.DefenseInfo calculateDefenseTier(
+            Integer originalPrice,
+            Integer currentPrice,
+            Integer lowestPrice,
+            LocalDate releaseDate,
+            List<GameDetailResponse.PriceHistoryDto> history,
+            LocalDate saleEndDate) {
 
         if (originalPrice == null || originalPrice == 0 || history == null || history.isEmpty()) {
             return new GameDetailResponse.DefenseInfo("등급 외", 0, 0, null, null, null, false, null);
@@ -85,7 +95,7 @@ public class GameScouterService {
                     Double mps = countForFreq > 1 ? monthsPerDiscount : null;
                     return new GameDetailResponse.DefenseInfo(
                             "신작 재할인", tracked, discountCount, mr, mps,
-                            computeNextSaleEstimate(history, monthsPerDiscount, countForFreq),
+                            computeNextSaleEstimate(history, monthsPerDiscount, countForFreq, true, saleEndDate),
                             firstWasDiscounted, trackingStart);
                 }
                 boolean lateTracking = (monthsSinceRelease - tracked) >= 2;
@@ -135,7 +145,7 @@ public class GameScouterService {
 
         int maxRateInt = (int) Math.round(maxRate);
         Double mps = countForFreq > 1 ? monthsPerDiscount : null;
-        LocalDate nextSale = computeNextSaleEstimate(history, monthsPerDiscount, countForFreq);
+        LocalDate nextSale = computeNextSaleEstimate(history, monthsPerDiscount, countForFreq, isOnSale, saleEndDate);
 
         String tier;
         if (maxRate <= 25.0)      tier = "A급 방패";
@@ -149,12 +159,15 @@ public class GameScouterService {
 
     /**
      * 마지막 할인 시작일 + 평균 주기로 예상 다음 할인일을 계산합니다.
+     * 현재 할인 중이면 최소한 현재 할인 마감일 이후(최소 14일~주기 범위)가 되도록 보정합니다.
      * 할인이 1회 이하(패턴 없음)이면 null을 반환합니다.
      */
     private LocalDate computeNextSaleEstimate(
             List<GameDetailResponse.PriceHistoryDto> history,
             double monthsPerDiscount,
-            int countForFreq) {
+            int countForFreq,
+            boolean isOnSale,
+            LocalDate saleEndDate) {
         if (countForFreq <= 1) return null;
         LocalDate lastSaleDate = history.stream()
                 .filter(h -> h.discountRate() != null && h.discountRate() > 0)
@@ -162,6 +175,16 @@ public class GameScouterService {
                 .max(LocalDate::compareTo)
                 .orElse(null);
         if (lastSaleDate == null) return null;
-        return lastSaleDate.plusMonths(Math.round(monthsPerDiscount));
+
+        long cycleDays = Math.max(14L, Math.round(monthsPerDiscount * 30.4375));
+        LocalDate estimated = lastSaleDate.plusDays(cycleDays);
+        if (isOnSale && saleEndDate != null) {
+            long minCooldownDays = Math.max(14L, Math.min(cycleDays, 30L));
+            LocalDate floorAfterEnd = saleEndDate.plusDays(minCooldownDays);
+            if (estimated.isBefore(floorAfterEnd)) {
+                estimated = floorAfterEnd;
+            }
+        }
+        return estimated;
     }
 }

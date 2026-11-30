@@ -13,19 +13,19 @@ export const SIGNAL_LAMPS = ['#f87171', '#facc15', '#22c55e'];
 export const NEUTRAL_ACCENT = '#5B8CFF';
 
 export const VERDICTS = {
-    BUY_NOW:    { label: '지금 사세요', short: 'BUY NOW',   symbol: 'circle',   color: '#22c55e' },
+    BUY_NOW: { label: '지금 사세요', short: 'BUY NOW', symbol: 'circle', color: '#22c55e' },
     GOOD_OFFER: { label: '괜찮은 가격', short: 'GOOD DEAL', symbol: 'triangle', color: '#facc15' },
-    WAIT:       { label: '기다리세요', short: 'WAIT',      symbol: 'cross',    color: '#f87171' },
-    TRACKING:   { label: '추적 중',    short: 'TRACKING',  symbol: 'square',   color: '#60a5fa' },
+    WAIT: { label: '기다리세요', short: 'WAIT', symbol: 'cross', color: '#f87171' },
+    TRACKING: { label: '추적 중', short: 'TRACKING', symbol: 'square', color: '#60a5fa' },
 };
 
 const DEFENSE_TIERS = {
     S: { name: 'Platinum', desc: '거의 할인하지 않음', metal: ['#f4f4fb', '#a9a9c2', '#e6e6f2', '#7d7d96'] },
-    A: { name: 'Gold',     desc: '할인에 보수적',     metal: ['#fff1b8', '#d4af37', '#ffe27a', '#8c6d12'] },
-    B: { name: 'Silver',   desc: '가끔 할인',         metal: ['#f2f3f7', '#a8a9b4', '#d9dbe3', '#6b6c78'] },
-    C: { name: 'Bronze',   desc: '주기적으로 할인',   metal: ['#ffd2a6', '#cd7f32', '#f0a868', '#7a4313'] },
-    D: { name: 'Iron',     desc: '자주 할인됨',       metal: ['#e6b4ad', '#c0392b', '#e0675a', '#5e1a13'] },
-    N: { name: 'New',      desc: '신규 출시',         metal: ['#b8fff4', '#2dd4bf', '#7debdc', '#0f6b60'] },
+    A: { name: 'Gold', desc: '할인에 보수적', metal: ['#fff1b8', '#d4af37', '#ffe27a', '#8c6d12'] },
+    B: { name: 'Silver', desc: '가끔 할인', metal: ['#f2f3f7', '#a8a9b4', '#d9dbe3', '#6b6c78'] },
+    C: { name: 'Bronze', desc: '주기적으로 할인', metal: ['#ffd2a6', '#cd7f32', '#f0a868', '#7a4313'] },
+    D: { name: 'Iron', desc: '자주 할인됨', metal: ['#e6b4ad', '#c0392b', '#e0675a', '#5e1a13'] },
+    N: { name: 'New', desc: '신규 출시', metal: ['#b8fff4', '#2dd4bf', '#7debdc', '#0f6b60'] },
     '?': { name: 'Unrated', desc: '판단 데이터 부족', metal: ['#e5e7eb', '#9ca3af', '#d1d5db', '#4b5563'] },
 };
 const UNRATED_TIERS = ['등급 외', '분석 불가', '관측 중'];
@@ -174,6 +174,7 @@ export function buildModel(game, { now = new Date(), final = false, index = null
         }))
         .sort((a, b) => a.original - b.original);
     let editionInsight = null;
+    let betterEdition = null;
     const me = editions.find((e) => e.isCurrent);
     if (me && editions.length > 1) {
         const higher = editions.filter((e) => e.original > me.original);
@@ -183,14 +184,16 @@ export function buildModel(game, { now = new Date(), final = false, index = null
         const cheaperHigher = higher.find((e) => e.current <= me.current);
         const nearHigher = higher.find((e) => e.current - me.current > 0 && e.current - me.current <= 15000);
         if (pricierLower) {
-            editionInsight = { tone: 'good', text: `${pricierLower.label}보다 오히려 ${fmt(pricierLower.current - me.current)}원 더 저렴해요` };
+            editionInsight = { tone: 'good', targetId: pricierLower.id, text: `${pricierLower.label}보다 오히려 ${fmt(pricierLower.current - me.current)}원 더 저렴해요` };
         } else if (cheaperHigher) {
-            editionInsight = { tone: 'good', text: `상위 ${cheaperHigher.label}이 오히려 ${fmt(me.current - cheaperHigher.current)}원 더 저렴해요` };
+            const diff = me.current - cheaperHigher.current;
+            editionInsight = { tone: 'good', targetId: cheaperHigher.id, text: `상위 ${cheaperHigher.label}이 오히려 ${fmt(diff)}원 더 저렴해요` };
+            betterEdition = { label: cheaperHigher.label, currentPrice: cheaperHigher.current, savings: diff };
         } else if (nearHigher) {
-            editionInsight = { tone: 'info', text: `${fmt(nearHigher.current - me.current)}원만 더 내면 ${nearHigher.label}` };
+            editionInsight = { tone: 'info', targetId: nearHigher.id, text: `${fmt(nearHigher.current - me.current)}원만 더 내면 ${nearHigher.label}` };
         } else if (higher.length) {
             const top = higher[higher.length - 1];
-            editionInsight = { tone: 'neutral', text: `${top.label}과 차이 ${fmt(top.current - me.current)}원${top.rate ? '' : ' (할인 없음)'}` };
+            editionInsight = { tone: 'neutral', targetId: top.id, text: `${top.label}과 차이 ${fmt(top.current - me.current)}원${top.rate ? '' : ' (할인 없음)'}` };
         }
     }
     const edition = editions.length > 1 ? { editions, insight: editionInsight } : null;
@@ -221,7 +224,7 @@ export function buildModel(game, { now = new Date(), final = false, index = null
         gameId: game.id,
         nowMs,
         meta,
-        verdict: { key: game.priceVerdict in VERDICTS ? game.priceVerdict : 'TRACKING', ...verdict, reason: verdictReason(game) },
+        verdict: { key: game.priceVerdict in VERDICTS ? game.priceVerdict : 'TRACKING', ...verdict, reason: verdictReason(game), betterEdition },
         price,
         defense,
         quality,
@@ -262,7 +265,7 @@ export function sceneFacts(model, id) {
                 insight: edition.insight?.text ?? null,
             };
         case 'verdict':
-            return { verdict: verdict.key, label: verdict.label, reason: verdict.reason };
+            return { verdict: verdict.key, label: verdict.label, reason: verdict.reason, betterEdition: verdict.betterEdition ?? null };
         default:
             return {};
     }

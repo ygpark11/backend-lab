@@ -14,7 +14,14 @@ const TONES = {
 /** 에디션 비교: 정가(고스트) 대비 현재가 막대가 자라나며 가격 차이를 보여준다 */
 export default function EditionScene({ lt, model, accent }) {
     const { editions, insight } = model.edition;
-    const rows = editions.slice(0, 4);
+    // 최대 4줄까지 표시하되, 현재 게임(NOW)과 하단 insight가 지목한 에디션은 반드시 포함시킨다
+    const pinnedIds = new Set(
+        editions.filter((e) => e.isCurrent || (insight?.targetId != null && e.id === insight.targetId)).map((e) => e.id),
+    );
+    const extraCount = Math.max(0, 4 - pinnedIds.size);
+    const extras = editions.filter((e) => !pinnedIds.has(e.id)).slice(0, extraCount).map((e) => e.id);
+    const visibleIds = new Set([...pinnedIds, ...extras]);
+    const rows = editions.filter((e) => visibleIds.has(e.id)).slice(0, 4);
     // 가장 비싼 막대도 오른쪽에 가격·할인 라벨(약 320px) 자리를 남기도록 최대 가격을 막대 폭의 68%에 맞춘다
     const maxPrice = Math.max(...rows.map((e) => e.original || e.current), 1) / 0.68;
     const barX = 640;

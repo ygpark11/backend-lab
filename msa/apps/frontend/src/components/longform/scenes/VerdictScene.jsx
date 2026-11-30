@@ -147,12 +147,17 @@ export default function VerdictScene({ lt, model }) {
                     </span>
                 </div>
             </div>
-            <div style={{ position: 'absolute', top: 790, left: 0, right: 0, textAlign: 'center', fontSize: 34, fontWeight: 800, color: 'rgba(255,255,255,0.82)', wordBreak: 'keep-all', ...riseIn(lt, 3.5, 0.7, 18) }}>
+            <div style={{ position: 'absolute', top: verdict.betterEdition ? 772 : 790, left: 0, right: 0, textAlign: 'center', fontSize: 34, fontWeight: 800, color: 'rgba(255,255,255,0.82)', wordBreak: 'keep-all', ...riseIn(lt, 3.5, 0.7, 18) }}>
                 {verdict.reason}
             </div>
+            {verdict.betterEdition && (
+                <div style={{ position: 'absolute', top: 822, left: 0, right: 0, textAlign: 'center', fontSize: 22, fontWeight: 900, color: '#4ade80', wordBreak: 'keep-all', ...riseIn(lt, 3.7, 0.7, 14) }}>
+                    단, 상위 {verdict.betterEdition.label}이 {fmt(verdict.betterEdition.savings)}원 더 저렴해요
+                </div>
+            )}
 
             {/* 핵심 지표 요약 */}
-            <div style={{ position: 'absolute', top: 870, left: '50%', transform: 'translateX(-50%)', display: 'flex' }}>
+            <div style={{ position: 'absolute', top: verdict.betterEdition ? 878 : 870, left: '50%', transform: 'translateX(-50%)', display: 'flex' }}>
                 {recap.map((r, i) => (
                     <div key={r.label} style={{
                         padding: '6px 54px', textAlign: 'center', whiteSpace: 'nowrap', borderLeft: i > 0 ? '1px solid rgba(255,255,255,0.15)' : 'none',

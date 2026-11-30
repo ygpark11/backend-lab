@@ -317,7 +317,8 @@ public class CatalogService {
                 baseResponse.currentPrice(),
                 baseResponse.lowestPrice(),
                 baseResponse.releaseDate(),
-                baseResponse.priceHistory()
+                baseResponse.priceHistory(),
+                baseResponse.saleEndDate()
         );
 
         return baseResponse.withDynamicData(

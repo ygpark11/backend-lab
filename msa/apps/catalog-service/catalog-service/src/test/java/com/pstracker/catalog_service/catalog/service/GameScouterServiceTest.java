@@ -896,5 +896,21 @@ class GameScouterServiceTest {
                             full(TODAY.minusMonths(3))));
             assertThat(multi.nextSaleEstimate()).isNotNull();
         }
+
+        @Test
+        @DisplayName("현재 할인 중이면 예상 다음 할인일이 최소 현재 할인 종료일 이후로 보정됨")
+        void next_sale_estimate_respects_active_sale_end_date() {
+            int lowest = discountedPrice(75);
+            LocalDate saleEnd = TODAY.plusDays(14);
+            var history = new java.util.ArrayList<GameDetailResponse.PriceHistoryDto>();
+            for (int m = 11; m >= 1; m--) {
+                history.add(sale(TODAY.minusMonths(m), lowest, 75));
+                history.add(full(TODAY.minusMonths(m).plusDays(14)));
+            }
+            history.add(sale(TODAY, lowest, 75));
+
+            var res = sut.calculateDefenseTier(OP, lowest, lowest, TODAY.minusMonths(24), history, saleEnd);
+            assertThat(res.nextSaleEstimate()).isAfter(saleEnd.plusDays(13));
+        }
     }
 }
