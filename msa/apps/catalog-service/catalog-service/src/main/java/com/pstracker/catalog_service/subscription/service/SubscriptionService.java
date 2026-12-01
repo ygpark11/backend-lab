@@ -34,6 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -47,6 +48,8 @@ import java.util.stream.IntStream;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class SubscriptionService {
+
+    private static final ZoneId KST = ZoneId.of("Asia/Seoul");
 
     private final PsPlusPricingRepository psPlusPricingRepository;
     private final PsPlusHistoryRepository psPlusHistoryRepository;
@@ -235,31 +238,66 @@ public class SubscriptionService {
     }
 
     /**
-     * @return true: 변동 후 할인 상태 (FCM 발송 대상)
+     * @return true: 정가→할인 전환 감지 (FCM 발송 대상)
      */
     private boolean updateIfChanged(PsPlusPricing current, PsPlusTier tier,
                                     Integer price1Month, Integer price3Month, Integer price12Month,
                                     Integer originalPrice1Month, Integer originalPrice3Month, Integer originalPrice12Month,
                                     LocalDate saleEndDate1Month, LocalDate saleEndDate3Month, LocalDate saleEndDate12Month) {
+        LocalDate today = LocalDate.now(KST);
+        LocalDate resolvedEndDate1Month = resolveSaleEndDate(
+                price1Month, originalPrice1Month, saleEndDate1Month, current.getSaleEndDate1Month(), today);
+        LocalDate resolvedEndDate3Month = resolveSaleEndDate(
+                price3Month, originalPrice3Month, saleEndDate3Month, current.getSaleEndDate3Month(), today);
+        LocalDate resolvedEndDate12Month = resolveSaleEndDate(
+                price12Month, originalPrice12Month, saleEndDate12Month, current.getSaleEndDate12Month(), today);
+
         if (current.isSamePrice(price1Month, price3Month, price12Month,
                 originalPrice1Month, originalPrice3Month, originalPrice12Month,
-                saleEndDate1Month, saleEndDate3Month, saleEndDate12Month)) {
+                resolvedEndDate1Month, resolvedEndDate3Month, resolvedEndDate12Month)) {
             log.debug("PS Plus [{}] 가격 변동 없음. (Skip)", tier.name());
             return false;
         }
 
-        log.debug("PS Plus [{}] 가격 변동 감지! (12M: {} -> {})", tier.name(), current.getPrice12Month(), price12Month);
+        // 갱신 전 상태 스냅샷 (updatePrices 이후에는 새 값으로 덮어쓰임)
+        boolean wasDiscounted = current.isDiscounted();
+        boolean priceAmountChanged = !current.hasSamePriceAmounts(
+                price1Month, price3Month, price12Month,
+                originalPrice1Month, originalPrice3Month, originalPrice12Month);
+
+        log.debug("PS Plus [{}] 변동 감지! (12M: {} -> {}, 금액변동: {})",
+                tier.name(), current.getPrice12Month(), price12Month, priceAmountChanged);
         current.updatePrices(price1Month, price3Month, price12Month,
                 originalPrice1Month, originalPrice3Month, originalPrice12Month,
-                saleEndDate1Month, saleEndDate3Month, saleEndDate12Month);
-        saveHistory(tier, price1Month, price3Month, price12Month,
-                originalPrice1Month, originalPrice3Month, originalPrice12Month,
-                saleEndDate1Month, saleEndDate3Month, saleEndDate12Month);
+                resolvedEndDate1Month, resolvedEndDate3Month, resolvedEndDate12Month);
 
-        // isSamePrice를 통과했으므로 변동 확정 → 새 가격이 할인이면 알림 발송
-        return price1Month < originalPrice1Month
-                || price3Month < originalPrice3Month
-                || price12Month < originalPrice12Month;
+        // 실제 판매가·정가가 바뀐 경우에만 가격 이력 적재 (종료일만 변경·소실된 경우 이력 중복 방지)
+        if (priceAmountChanged) {
+            saveHistory(tier, price1Month, price3Month, price12Month,
+                    originalPrice1Month, originalPrice3Month, originalPrice12Month,
+                    resolvedEndDate1Month, resolvedEndDate3Month, resolvedEndDate12Month);
+        }
+
+        // 정가 → 할인 전환 시에만 알림 발송 (이미 할인 중이던 상태에서 종료일·할인가만 바뀐 경우 중복 발송 방지)
+        return !wasDiscounted && current.isDiscounted();
+    }
+
+    /**
+     * 할인 중(price < originalPrice)에 새로 들어온 saleEndDate가 null이더라도,
+     * 기존 종료일이 아직 지나지 않았다면(>= today) null로 덮어쓰지 않고 보존한다.
+     * (소니 일시 누락 또는 수동 보정값 유실 방지; 정가 복귀·기간 만료·신규 날짜 수신 시 정상 반영)
+     */
+    private static LocalDate resolveSaleEndDate(Integer price, Integer originalPrice,
+                                                LocalDate incomingEndDate, LocalDate existingEndDate,
+                                                LocalDate today) {
+        if (incomingEndDate != null) {
+            return incomingEndDate;
+        }
+        boolean isDiscounted = price < originalPrice;
+        if (isDiscounted && existingEndDate != null && !existingEndDate.isBefore(today)) {
+            return existingEndDate;
+        }
+        return null;
     }
 
     private void insertNew(PsPlusTier tier,

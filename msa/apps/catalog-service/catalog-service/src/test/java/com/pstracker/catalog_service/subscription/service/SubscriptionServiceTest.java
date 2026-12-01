@@ -7,6 +7,7 @@ import com.pstracker.catalog_service.subscription.domain.PsPlusTier;
 import com.pstracker.catalog_service.subscription.dto.PsPlusBenefitCollectRequest;
 import com.pstracker.catalog_service.subscription.dto.PsPlusCollectRequest;
 import com.pstracker.catalog_service.subscription.dto.PsPlusPricingResponse;
+import com.pstracker.catalog_service.subscription.event.PsPlusDiscountEvent;
 import com.pstracker.catalog_service.subscription.repository.PsPlusHistoryRepository;
 import com.pstracker.catalog_service.subscription.repository.PsPlusMonthlyHistoryRepository;
 import com.pstracker.catalog_service.subscription.repository.PsPlusPricingRepository;
@@ -17,9 +18,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest
 @ActiveProfiles("test")
 @Transactional
+@RecordApplicationEvents
 class SubscriptionServiceTest {
 
     @Autowired private SubscriptionService subscriptionService;
@@ -36,6 +40,7 @@ class SubscriptionServiceTest {
     @Autowired private PsPlusHistoryRepository psPlusHistoryRepository;
     @Autowired private PsPlusMonthlyHistoryRepository psPlusMonthlyHistoryRepository;
     @Autowired private EntityManager em;
+    @Autowired private ApplicationEvents applicationEvents;
 
     @MockitoBean private AiService aiService;
 
@@ -270,6 +275,253 @@ class SubscriptionServiceTest {
         assertThat(history.get(0).discountRate()).isEqualTo(50);
     }
 
+    // ==================== 상태 전이(정가/할인가 × 가격/종료일) 이력·알림 테스트 ====================
+
+    @Test
+    @DisplayName("[최초 적재] 할인가로 최초 적재되어도 할인 시작 알림은 발송되지 않는다.")
+    void transition_initialInsertWithDiscount_noEvent() {
+        subscriptionService.upsertPsPlusPrices(buildRequest(
+                PsPlusTier.ESSENTIAL, 12000, 31000, 69120, 12000, 31000, 86400,
+                null, null, LocalDate.of(2026, 11, 30)));
+        em.flush(); em.clear();
+
+        assertThat(applicationEvents.stream(PsPlusDiscountEvent.class).count()).isEqualTo(0);
+    }
+
+    @Test
+    @DisplayName("[정가 → 할인가] 종료일 유무와 무관하게 이력이 1건 적재되고 할인 시작 이벤트가 1회 발행된다.")
+    void transition_normalToDiscount_recordsHistoryAndPublishesEvent() {
+        // given: 정가 상태 (ESSENTIAL, SPECIAL)
+        subscriptionService.upsertPsPlusPrices(buildRequest(
+                PsPlusTier.ESSENTIAL, 12000, 31000, 86400, 12000, 31000, 86400, null, null, null));
+        subscriptionService.upsertPsPlusPrices(buildRequest(
+                PsPlusTier.SPECIAL, 18000, 50500, 145800, 18000, 50500, 145800, null, null, null));
+        em.flush(); em.clear();
+        long historyBefore = psPlusHistoryRepository.count();
+
+        // when 1: ESSENTIAL 정가 → 할인가 (종료일 포함)
+        LocalDate endDate = LocalDate.of(2026, 11, 30);
+        subscriptionService.upsertPsPlusPrices(buildRequest(
+                PsPlusTier.ESSENTIAL, 12000, 31000, 69120, 12000, 31000, 86400, null, null, endDate));
+        // when 2: SPECIAL 정가 → 할인가 (종료일 없음, 11/17 실제 케이스)
+        subscriptionService.upsertPsPlusPrices(buildRequest(
+                PsPlusTier.SPECIAL, 18000, 50500, 109350, 18000, 50500, 145800, null, null, null));
+        em.flush(); em.clear();
+
+        // then
+        assertThat(psPlusHistoryRepository.count()).isEqualTo(historyBefore + 2);
+        assertThat(applicationEvents.stream(PsPlusDiscountEvent.class).count()).isEqualTo(2);
+
+        PsPlusPricing essential = psPlusPricingRepository.findByTier(PsPlusTier.ESSENTIAL).orElseThrow();
+        assertThat(essential.getPrice12Month()).isEqualTo(69120);
+        assertThat(essential.getSaleEndDate12Month()).isEqualTo(endDate);
+
+        PsPlusPricing special = psPlusPricingRepository.findByTier(PsPlusTier.SPECIAL).orElseThrow();
+        assertThat(special.getPrice12Month()).isEqualTo(109350);
+        assertThat(special.getSaleEndDate12Month()).isNull();
+    }
+
+    @Test
+    @DisplayName("[정가 → 할인가] 3개 티어 동시 할인 시작 시 이벤트는 1회만 발행된다.")
+    void transition_normalToDiscount_multiTier_publishesSingleEvent() {
+        // given: 3개 티어 정가
+        subscriptionService.upsertPsPlusPrices(new PsPlusCollectRequest(Map.of(
+                PsPlusTier.ESSENTIAL, tierReq(12000, 31000, 86400, 12000, 31000, 86400, null, null, null),
+                PsPlusTier.SPECIAL,   tierReq(18000, 50500, 145800, 18000, 50500, 145800, null, null, null),
+                PsPlusTier.DELUXE,    tierReq(21000, 59500, 171000, 21000, 59500, 171000, null, null, null)
+        )));
+        em.flush(); em.clear();
+        long historyBefore = psPlusHistoryRepository.count();
+
+        // when: 3개 티어 동시 할인 시작
+        subscriptionService.upsertPsPlusPrices(new PsPlusCollectRequest(Map.of(
+                PsPlusTier.ESSENTIAL, tierReq(12000, 31000, 69120, 12000, 31000, 86400, null, null, null),
+                PsPlusTier.SPECIAL,   tierReq(18000, 50500, 109350, 18000, 50500, 145800, null, null, null),
+                PsPlusTier.DELUXE,    tierReq(21000, 59500, 114570, 21000, 59500, 171000, null, null, null)
+        )));
+        em.flush(); em.clear();
+
+        // then
+        assertThat(psPlusHistoryRepository.count()).isEqualTo(historyBefore + 3);
+        assertThat(applicationEvents.stream(PsPlusDiscountEvent.class).count()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("[할인가 → 정가] 종료일 유무와 무관하게 이력이 적재되고 할인 시작 이벤트는 발행되지 않는다.")
+    void transition_discountToNormal_recordsHistoryAndNoEvent() {
+        // given: 할인 상태 (ESSENTIAL 미래 종료일 있음, SPECIAL 종료일 없음)
+        subscriptionService.upsertPsPlusPrices(buildRequest(
+                PsPlusTier.ESSENTIAL, 12000, 31000, 69120, 12000, 31000, 86400,
+                null, null, LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).plusDays(5)));
+        subscriptionService.upsertPsPlusPrices(buildRequest(
+                PsPlusTier.SPECIAL, 18000, 50500, 109350, 18000, 50500, 145800,
+                null, null, null));
+        em.flush(); em.clear();
+        long historyBefore = psPlusHistoryRepository.count();
+
+        // when: 정가 복귀
+        subscriptionService.upsertPsPlusPrices(buildRequest(
+                PsPlusTier.ESSENTIAL, 12000, 31000, 86400, 12000, 31000, 86400, null, null, null));
+        subscriptionService.upsertPsPlusPrices(buildRequest(
+                PsPlusTier.SPECIAL, 18000, 50500, 145800, 18000, 50500, 145800, null, null, null));
+        em.flush(); em.clear();
+
+        // then
+        assertThat(psPlusHistoryRepository.count()).isEqualTo(historyBefore + 2);
+        assertThat(applicationEvents.stream(PsPlusDiscountEvent.class).count()).isEqualTo(0);
+
+        PsPlusPricing essential = psPlusPricingRepository.findByTier(PsPlusTier.ESSENTIAL).orElseThrow();
+        assertThat(essential.getPrice12Month()).isEqualTo(86400);
+        assertThat(essential.getSaleEndDate12Month()).isNull();
+    }
+
+    @Test
+    @DisplayName("[정가 → 정가] 공식 가격 인상 시 이력이 적재되지만 할인 이벤트는 발행되지 않는다.")
+    void transition_normalToNormal_msrpIncrease_recordsHistoryAndNoEvent() {
+        // given: 기존 정가
+        subscriptionService.upsertPsPlusPrices(buildRequest(
+                PsPlusTier.ESSENTIAL, 12000, 31000, 86400, 12000, 31000, 86400, null, null, null));
+        em.flush(); em.clear();
+        long historyBefore = psPlusHistoryRepository.count();
+
+        // when: 정가 인상 (판매가 == 정가 유지)
+        subscriptionService.upsertPsPlusPrices(buildRequest(
+                PsPlusTier.ESSENTIAL, 13000, 34000, 96000, 13000, 34000, 96000, null, null, null));
+        em.flush(); em.clear();
+
+        // then
+        assertThat(psPlusHistoryRepository.count()).isEqualTo(historyBefore + 1);
+        assertThat(applicationEvents.stream(PsPlusDiscountEvent.class).count()).isEqualTo(0);
+        assertThat(psPlusPricingRepository.findByTier(PsPlusTier.ESSENTIAL).orElseThrow().getPrice12Month())
+                .isEqualTo(96000);
+    }
+
+    @Test
+    @DisplayName("[정가 → 정가] 가격 동일하고 종료일만 변경된 경우 이력과 알림 모두 발생하지 않는다.")
+    void transition_normalToNormal_endDateOnlyChanged_noHistoryNoEvent() {
+        // given
+        subscriptionService.upsertPsPlusPrices(buildRequest(
+                PsPlusTier.ESSENTIAL, 12000, 31000, 86400, 12000, 31000, 86400, null, null, null));
+        em.flush(); em.clear();
+        long historyBefore = psPlusHistoryRepository.count();
+
+        // when: 종료일만 변동
+        LocalDate strayEndDate = LocalDate.of(2026, 12, 31);
+        subscriptionService.upsertPsPlusPrices(buildRequest(
+                PsPlusTier.ESSENTIAL, 12000, 31000, 86400, 12000, 31000, 86400, null, null, strayEndDate));
+        em.flush(); em.clear();
+
+        // then
+        assertThat(psPlusHistoryRepository.count()).isEqualTo(historyBefore);
+        assertThat(applicationEvents.stream(PsPlusDiscountEvent.class).count()).isEqualTo(0);
+        assertThat(psPlusPricingRepository.findByTier(PsPlusTier.ESSENTIAL).orElseThrow().getSaleEndDate12Month())
+                .isEqualTo(strayEndDate);
+    }
+
+    @Test
+    @DisplayName("[할인가 → 할인가] 9/19 재현: 할인 중 유효한 종료일이 있는데 null 수신 시 기존 종료일을 보존하고 이력·알림도 발생하지 않는다.")
+    void transition_discountToDiscount_activeEndDatePreservedWhenIncomingNull() {
+        // given: 할인 시작 + 아직 지나지 않은 마감일 (오늘 + 10일)
+        LocalDate activeEndDate = LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).plusDays(10);
+        subscriptionService.upsertPsPlusPrices(buildRequest(
+                PsPlusTier.ESSENTIAL, 12000, 31000, 73440, 12000, 31000, 86400,
+                null, null, activeEndDate));
+        em.flush(); em.clear();
+        long historyBefore = psPlusHistoryRepository.count();
+
+        // when: 다음 날 동일 할인가 + 종료일 null로 수집
+        subscriptionService.upsertPsPlusPrices(buildRequest(
+                PsPlusTier.ESSENTIAL, 12000, 31000, 73440, 12000, 31000, 86400,
+                null, null, null));
+        em.flush(); em.clear();
+
+        // then: 기존 유효 종료일이 null로 지워지지 않고 보존되며, 이력·알림 모두 발생하지 않음
+        PsPlusPricing updated = psPlusPricingRepository.findByTier(PsPlusTier.ESSENTIAL).orElseThrow();
+        assertThat(updated.getPrice12Month()).isEqualTo(73440);
+        assertThat(updated.getSaleEndDate12Month()).isEqualTo(activeEndDate);
+        assertThat(psPlusHistoryRepository.count()).isEqualTo(historyBefore);
+        assertThat(applicationEvents.stream(PsPlusDiscountEvent.class).count()).isEqualTo(0);
+    }
+
+    @Test
+    @DisplayName("[할인가 → 할인가] 기존 종료일이 이미 만료된 상태에서 null 수신 시 종료일은 null로 정리되고 이력·알림은 발생하지 않는다.")
+    void transition_discountToDiscount_expiredEndDateClearedWhenIncomingNull() {
+        // given: 마감일이 이미 어제로 지난 상태
+        LocalDate expiredEndDate = LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).minusDays(1);
+        subscriptionService.upsertPsPlusPrices(buildRequest(
+                PsPlusTier.ESSENTIAL, 12000, 31000, 73440, 12000, 31000, 86400,
+                null, null, expiredEndDate));
+        em.flush(); em.clear();
+        long historyBefore = psPlusHistoryRepository.count();
+
+        // when: 동일 할인가 + 종료일 null로 수집
+        subscriptionService.upsertPsPlusPrices(buildRequest(
+                PsPlusTier.ESSENTIAL, 12000, 31000, 73440, 12000, 31000, 86400,
+                null, null, null));
+        em.flush(); em.clear();
+
+        // then: 만료된 종료일은 null로 정리되고, 이력 중복·알림 재발송 없음
+        PsPlusPricing updated = psPlusPricingRepository.findByTier(PsPlusTier.ESSENTIAL).orElseThrow();
+        assertThat(updated.getPrice12Month()).isEqualTo(73440);
+        assertThat(updated.getSaleEndDate12Month()).isNull();
+        assertThat(psPlusHistoryRepository.count()).isEqualTo(historyBefore);
+        assertThat(applicationEvents.stream(PsPlusDiscountEvent.class).count()).isEqualTo(0);
+    }
+
+    @Test
+    @DisplayName("[할인가 → 할인가] 종료일 뒤늦게 추가(null→날짜) 또는 연장(날짜→연장날짜) 시 이력·알림은 발생하지 않는다.")
+    void transition_discountToDiscount_endDateAddedOrExtended_noDuplicateHistoryNoEvent() {
+        // given: 종료일 없이 할인 시작
+        subscriptionService.upsertPsPlusPrices(buildRequest(
+                PsPlusTier.ESSENTIAL, 12000, 31000, 69120, 12000, 31000, 86400, null, null, null));
+        em.flush(); em.clear();
+        long historyBefore = psPlusHistoryRepository.count();
+
+        // when 1: 종료일 뒤늦게 채워짐 (null → 2026-11-30)
+        LocalDate initialEnd = LocalDate.of(2026, 11, 30);
+        subscriptionService.upsertPsPlusPrices(buildRequest(
+                PsPlusTier.ESSENTIAL, 12000, 31000, 69120, 12000, 31000, 86400, null, null, initialEnd));
+        em.flush(); em.clear();
+
+        assertThat(psPlusPricingRepository.findByTier(PsPlusTier.ESSENTIAL).orElseThrow().getSaleEndDate12Month())
+                .isEqualTo(initialEnd);
+
+        // when 2: 할인 기간 연장 (2026-11-30 → 2026-12-03)
+        LocalDate extendedEnd = LocalDate.of(2026, 12, 3);
+        subscriptionService.upsertPsPlusPrices(buildRequest(
+                PsPlusTier.ESSENTIAL, 12000, 31000, 69120, 12000, 31000, 86400, null, null, extendedEnd));
+        em.flush(); em.clear();
+
+        // then
+        assertThat(psPlusPricingRepository.findByTier(PsPlusTier.ESSENTIAL).orElseThrow().getSaleEndDate12Month())
+                .isEqualTo(extendedEnd);
+        assertThat(psPlusHistoryRepository.count()).isEqualTo(historyBefore);
+        assertThat(applicationEvents.stream(PsPlusDiscountEvent.class).count()).isEqualTo(0);
+    }
+
+    @Test
+    @DisplayName("[할인가 → 할인가] 할인 도중 추가 인하 시 이력은 적재되지만 할인 시작 이벤트는 중복 발행되지 않는다.")
+    void transition_discountToDiscount_deeperDiscount_recordsHistoryAndNoEvent() {
+        // given: 15% 할인 중 (86,400 → 73,440)
+        subscriptionService.upsertPsPlusPrices(buildRequest(
+                PsPlusTier.ESSENTIAL, 12000, 31000, 73440, 12000, 31000, 86400,
+                null, null, LocalDate.of(2026, 11, 30)));
+        em.flush(); em.clear();
+        long historyBefore = psPlusHistoryRepository.count();
+
+        // when: 20% 할인으로 추가 인하 (86,400 → 69,120)
+        subscriptionService.upsertPsPlusPrices(buildRequest(
+                PsPlusTier.ESSENTIAL, 12000, 31000, 69120, 12000, 31000, 86400,
+                null, null, LocalDate.of(2026, 11, 30)));
+        em.flush(); em.clear();
+
+        // then: 가격 변동 이력은 기록되지만, 이미 할인 중이었으므로 할인 시작 이벤트 미발행
+        assertThat(psPlusPricingRepository.findByTier(PsPlusTier.ESSENTIAL).orElseThrow().getPrice12Month())
+                .isEqualTo(69120);
+        assertThat(psPlusHistoryRepository.count()).isEqualTo(historyBefore + 1);
+        assertThat(applicationEvents.stream(PsPlusDiscountEvent.class).count()).isEqualTo(0);
+    }
+
     // ==================== 헬퍼 ====================
 
     /** originalPrice/saleEndDate 없이 수집 (크롤러 업데이트 전 기존 방식) */
@@ -288,8 +540,14 @@ class SubscriptionServiceTest {
     private PsPlusCollectRequest buildRequest(PsPlusTier tier,
                                               int p1m, int p3m, int p12m,
                                               Integer orig1m, Integer orig3m, Integer orig12m,
-                                              java.time.LocalDate sed1m, java.time.LocalDate sed3m, java.time.LocalDate sed12m) {
-        PsPlusCollectRequest.TierPriceReq tierPrice = PsPlusCollectRequest.TierPriceReq.builder()
+                                              LocalDate sed1m, LocalDate sed3m, LocalDate sed12m) {
+        return new PsPlusCollectRequest(Map.of(tier, tierReq(p1m, p3m, p12m, orig1m, orig3m, orig12m, sed1m, sed3m, sed12m)));
+    }
+
+    private PsPlusCollectRequest.TierPriceReq tierReq(int p1m, int p3m, int p12m,
+                                                      Integer orig1m, Integer orig3m, Integer orig12m,
+                                                      LocalDate sed1m, LocalDate sed3m, LocalDate sed12m) {
+        return PsPlusCollectRequest.TierPriceReq.builder()
                 .price1Month(p1m)
                 .price3Month(p3m)
                 .price12Month(p12m)
@@ -300,7 +558,5 @@ class SubscriptionServiceTest {
                 .saleEndDate3Month(sed3m)
                 .saleEndDate12Month(sed12m)
                 .build();
-
-        return new PsPlusCollectRequest(Map.of(tier, tierPrice));
     }
 }

@@ -98,6 +98,24 @@ public class PsPlusPricing extends BaseTimeEntity {
                 java.util.Objects.equals(this.saleEndDate12Month, saleEndDate12Month);
     }
 
+    /** 판매가와 정가가 모두 동일한지 비교 (할인 종료일 제외 — 가격 이력 중복 적재 방지용) */
+    public boolean hasSamePriceAmounts(Integer price1Month, Integer price3Month, Integer price12Month,
+                                       Integer originalPrice1Month, Integer originalPrice3Month, Integer originalPrice12Month) {
+        return this.price1Month.equals(price1Month) &&
+                this.price3Month.equals(price3Month) &&
+                this.price12Month.equals(price12Month) &&
+                java.util.Objects.equals(resolvedOriginalPrice1Month(), originalPrice1Month) &&
+                java.util.Objects.equals(resolvedOriginalPrice3Month(), originalPrice3Month) &&
+                java.util.Objects.equals(resolvedOriginalPrice12Month(), originalPrice12Month);
+    }
+
+    /** 1/3/12개월 중 하나라도 프로모션 할인 중인지 여부 */
+    public boolean isDiscounted() {
+        return this.price1Month < resolvedOriginalPrice1Month()
+                || this.price3Month < resolvedOriginalPrice3Month()
+                || this.price12Month < resolvedOriginalPrice12Month();
+    }
+
     /** 정가 조회 — 정가 미수집 시 현재 판매가로 fallback */
     public Integer resolvedOriginalPrice1Month() {
         return originalPrice1Month != null ? originalPrice1Month : price1Month;
