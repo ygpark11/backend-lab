@@ -318,11 +318,15 @@ def crawl_ps_plus_prices_no_click(bm):
                             if (!results[tierId]) results[tierId] = {};
                             val.offers.forEach(offer => {
                                 if (!offer.duration || !offer.price) return;
-                                results[tierId][String(offer.duration.value)] = {
-                                    base: offer.price.basePriceValue,
-                                    sale: offer.price.discountedValue,
-                                    endDate: offer.price.promotionEndDate || null
-                                };
+                                const base = offer.price.basePriceValue;
+                                const sale = offer.price.discountedValue;
+                                const endDate = offer.price.promotionEndDate || null;
+                                const entry = { base, sale, endDate };
+                                // 할인 중인데 promotionEndDate가 누락된 경우 원인 파악용 원본 스냅샷 첨부
+                                if (sale != null && base != null && sale < base && !endDate) {
+                                    entry.rawOffer = offer;
+                                }
+                                results[tierId][String(offer.duration.value)] = entry;
                             });
                         }
                     } catch(e) {}
@@ -337,6 +341,8 @@ def crawl_ps_plus_prices_no_click(bm):
             "3":  ("price3Month",  "originalPrice3Month",  "saleEndDate3Month"),
             "12": ("price12Month", "originalPrice12Month", "saleEndDate12Month"),
         }
+        missing_end_date_cases = []
+        sample_raw_offer = None
 
         for tier_id, tier_name in tier_map.items():
             tier_offers = script_data.get(tier_id, {})
@@ -361,6 +367,16 @@ def crawl_ps_plus_prices_no_click(bm):
                     else:
                         logger.warning(f"[{tier_name}] {price_key} 프로모션 종료일 파싱 실패: {end_date_raw}")
 
+                if sale_price is not None and base_price is not None and sale_price < base_price and sale_end_date is None:
+                    raw_offer = offer.get("rawOffer")
+                    if sample_raw_offer is None and raw_offer:
+                        sample_raw_offer = (tier_name, months_str, raw_offer)
+                    missing_end_date_cases.append(f"{tier_name} {months_str}M ({sale_price:,}/{base_price:,})")
+                    logger.warning(
+                        f"[{tier_name}] {months_str}개월 할인 중이나 promotionEndDate 누락 "
+                        f"({sale_price:,}/{base_price:,}) | raw={json.dumps(raw_offer, ensure_ascii=False)[:800]}"
+                    )
+
                 tier_prices[price_key] = sale_price
                 tier_prices[orig_key] = base_price
                 tier_prices[end_key] = sale_end_date
@@ -369,6 +385,25 @@ def crawl_ps_plus_prices_no_click(bm):
             logger.info(f"[{tier_name}] 파싱 완료: {tier_prices}")
 
         logger.info(f"구독권 파싱 완료: {result_data}")
+
+        if missing_end_date_cases and SHARD_ID == 0:
+            sample_block = ""
+            if sample_raw_offer:
+                s_tier, s_months, s_raw = sample_raw_offer
+                offer_keys = list(s_raw.keys()) if isinstance(s_raw, dict) else []
+                price_obj = s_raw.get("price") if isinstance(s_raw, dict) else None
+                price_json = json.dumps(price_obj, ensure_ascii=False)[:700]
+                sample_block = (
+                    f"\n**🔍 샘플({s_tier} {s_months}M) offer 키:** `{offer_keys}`\n"
+                    f"**📦 offer.price 원본:**\n```json\n{price_json}\n```"
+                )
+            send_discord_alert(
+                f"## ⚠️ [PS-Tracker] PS Plus 할인 종료일 누락 감지\n"
+                f"**🕒 시각:** {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
+                f"**📋 대상:** {', '.join(missing_end_date_cases)}\n"
+                f"할인가가 감지되었으나 `promotionEndDate`가 비어 있습니다. 소니 SSR JSON 구조 변경 여부를 확인하세요."
+                f"{sample_block}"
+            )
 
         api_url = f"{BASE_URL}/api/v1/subscriptions/ps-plus/collect"
         res = session.post(
