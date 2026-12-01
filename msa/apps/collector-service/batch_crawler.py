@@ -288,7 +288,7 @@ def run_vip_only_logic():
         logger.info("[VIP Worker] 종료 중 도착한 요청 처리를 위해 재기동")
 
 def crawl_ps_plus_prices_no_click(bm):
-    logger.info("[Pre-Phase] PS-Plus 구독권 가격 수집 시작")
+    logger.info("[Post-Phase] PS-Plus 구독권 가격 수집 시작")
     target_url = "https://www.playstation.com/ko-kr/ps-plus/"
     result_data = {}
 
@@ -1209,7 +1209,9 @@ def refresh_java_server_cache():
 def run_batch_crawler_logic():
     """
     배치 수집 메인 로직 (전 구간 sync 순차).
-    - Pre-Phase / Phase 0 구간과 Phase 1 / Phase 2 구간은 브라우저를 분리해 메모리가 겹치지 않음.
+    - Phase 0 / Phase 1·2 / Post-Phase 구간마다 브라우저를 분리해 메모리가 겹치지 않음.
+    - PS Plus(구독권 가격·월간 게임·카탈로그 신작)는 자정 직후 공식 스토어 캐시 지연을 피하기 위해
+      배치 최후반(Post-Phase)에 실행하며, Phase 1·2 예외와 격리해 누락을 방지함.
     - VIP 요청은 Phase 0/1/2 루프에서 check_and_run_vip로 선점 처리.
     """
     global is_batch_running
@@ -1238,112 +1240,130 @@ def run_batch_crawler_logic():
     detail = DetailCollector()
 
     try:
-        # ── Sync 구간: Pre-Phase 1/2/3 + Phase 0 ──────────────────────────
+        # ── Sync 구간: Phase 0 ─────────────────────────────────────────────
         with sync_playwright() as p:
             bm = BrowserManager(p)
-
-            try: crawl_ps_plus_prices_no_click(bm)
-            except Exception as e: logger.error(f"Pre-Phase 1 Error: {e}")
-
-            try: crawl_ps_plus_monthly_games(bm)
-            except Exception as e: logger.error(f"Pre-Phase 2 Error: {e}")
-
-            try: crawl_ps_plus_catalog_games(bm)
-            except Exception as e: logger.error(f"Pre-Phase 3 Error: {e}")
-
-            try: crawl_phase0_new_releases(bm)
-            except Exception as e: logger.error(f"Phase 0 Error: {e}")
-
-            bm.close()
+            try:
+                crawl_phase0_new_releases(bm)
+            except Exception as e:
+                logger.error(f"Phase 0 Error: {e}")
+            finally:
+                bm.close()
 
         gc.collect()
-        logger.info("[Sync 구간 종료] Pre-Phase + Phase 0 완료. Phase 1/2 순차 수집 시작.")
+        logger.info("[Sync 구간 종료] Phase 0 완료. Phase 1/2 순차 수집 시작.")
 
         # ── Phase 1 + Phase 2: sync 순차 수집 ─────────────────────────────
-        targets = fetch_update_targets()
-        # Phase 2 제외 집합은 샤드 필터 전 전체 타겟으로 구성:
-        # 다른 샤드가 Phase 1에서 갱신할 게임을 이 샤드의 Phase 2에서 중복 수집하지 않도록 함
-        visited_urls.update(t['url'] for t in targets)
-        if SHARD_TOTAL > 1:
-            targets = [t for t in targets if zlib.crc32(t['url'].split('/')[-1].encode()) % SHARD_TOTAL == SHARD_ID]
-            logger.info(f"[Shard {SHARD_ID}/{SHARD_TOTAL}] Phase 1 타겟 필터 완료: {len(targets)}개")
+        try:
+            targets = fetch_update_targets()
+            # Phase 2 제외 집합은 샤드 필터 전 전체 타겟으로 구성:
+            # 다른 샤드가 Phase 1에서 갱신할 게임을 이 샤드의 Phase 2에서 중복 수집하지 않도록 함
+            visited_urls.update(t['url'] for t in targets)
+            if SHARD_TOTAL > 1:
+                targets = [t for t in targets if zlib.crc32(t['url'].split('/')[-1].encode()) % SHARD_TOTAL == SHARD_ID]
+                logger.info(f"[Shard {SHARD_ID}/{SHARD_TOTAL}] Phase 1 타겟 필터 완료: {len(targets)}개")
 
-        with sync_playwright() as p:
-            bm = BrowserManager(p)
-
-            # [Phase 1] 백엔드 타겟 갱신
-            if targets:
-                total_targets = len(targets)
-                logger.info(f"[Phase 1] Updating {total_targets} games...")
-                for i, target in enumerate(targets, 1):
-                    url, game_id = target['url'], target['id']
-                    check_and_run_vip(bm)
-                    logger.info(f"[Phase 1] ({i}/{total_targets}) 처리 중: {url.split('/')[-1]}")
-                    res = detail.collect(bm, url)
-                    if res:
-                        if res.get("is_delisted"):
-                            res['game_id'] = game_id
-                            delisted_games.append(res)
-                        else:
-                            total_processed_count += 1
-                            if res.get("discountRate", 0) > 0:
-                                collected_deals.append(res)
-                    visited_urls.add(url)
-                logger.info(f"[Phase 1] 완료. 처리: {total_processed_count}개")
-
-            # [Phase 2] Deep Discovery
-            logger.info("🔭 [Phase 2] Starting Deep Discovery ...")
-            base_category_path = "https://store.playstation.com/ko-kr/category/3f772501-f6f8-49b7-abac-874a88ca4897"
-            search_params = "?FULL_GAME=storeDisplayClassification&GAME_BUNDLE=storeDisplayClassification&PREMIUM_EDITION=storeDisplayClassification&ADD-ON_PACK=storeDisplayClassification"
-
-            phase2_pages = [p for p in range(1, 11) if (p - 1) % SHARD_TOTAL == SHARD_ID]
-            logger.info(f"[Shard {SHARD_ID}/{SHARD_TOTAL}] Phase 2 담당 페이지: {phase2_pages}")
-            for current_page_num in phase2_pages:
-                logger.info(f"Scanning Category Page {current_page_num}/10")
-                page_candidates = []
-
-                context = bm.get_context()
-                cat_page = setup_page(context)
+            with sync_playwright() as p:
+                bm = BrowserManager(p)
                 try:
-                    target_list_url = f"{base_category_path}/{current_page_num}{search_params}"
-                    cat_page.goto(target_list_url, timeout=CONF['timeout'], wait_until="commit")
-                    try:
-                        cat_page.wait_for_selector("a[href*='/product/']", state="attached", timeout=30000)
-                    except:
-                        cat_page.reload(timeout=CONF['timeout'], wait_until="commit")
-                        cat_page.wait_for_selector("a[href*='/product/']", state="attached", timeout=30000)
+                    # [Phase 1] 백엔드 타겟 갱신
+                    if targets:
+                        total_targets = len(targets)
+                        logger.info(f"[Phase 1] Updating {total_targets} games...")
+                        for i, target in enumerate(targets, 1):
+                            url, game_id = target['url'], target['id']
+                            check_and_run_vip(bm)
+                            logger.info(f"[Phase 1] ({i}/{total_targets}) 처리 중: {url.split('/')[-1]}")
+                            res = detail.collect(bm, url)
+                            if res:
+                                if res.get("is_delisted"):
+                                    res['game_id'] = game_id
+                                    delisted_games.append(res)
+                                else:
+                                    total_processed_count += 1
+                                    if res.get("discountRate", 0) > 0:
+                                        collected_deals.append(res)
+                            visited_urls.add(url)
+                        logger.info(f"[Phase 1] 완료. 처리: {total_processed_count}개")
 
-                    human_like_scroll(cat_page)
+                    # [Phase 2] Deep Discovery
+                    logger.info("🔭 [Phase 2] Starting Deep Discovery ...")
+                    base_category_path = "https://store.playstation.com/ko-kr/category/3f772501-f6f8-49b7-abac-874a88ca4897"
+                    search_params = "?FULL_GAME=storeDisplayClassification&GAME_BUNDLE=storeDisplayClassification&PREMIUM_EDITION=storeDisplayClassification&ADD-ON_PACK=storeDisplayClassification"
 
-                    for el in cat_page.locator("a[href*='/product/']").all():
-                        href = el.get_attribute("href")
-                        if href:
-                            full_url = f"https://store.playstation.com{href}" if href.startswith("/") else href
-                            if "/ko-kr/product/" in full_url and full_url not in visited_urls:
-                                if full_url not in page_candidates:
-                                    page_candidates.append(full_url)
-                except Exception as e:
-                    logger.warning(f"List load failed: {e}")
+                    phase2_pages = [p for p in range(1, 11) if (p - 1) % SHARD_TOTAL == SHARD_ID]
+                    logger.info(f"[Shard {SHARD_ID}/{SHARD_TOTAL}] Phase 2 담당 페이지: {phase2_pages}")
+                    for current_page_num in phase2_pages:
+                        logger.info(f"Scanning Category Page {current_page_num}/10")
+                        page_candidates = []
+
+                        context = bm.get_context()
+                        cat_page = setup_page(context)
+                        try:
+                            target_list_url = f"{base_category_path}/{current_page_num}{search_params}"
+                            cat_page.goto(target_list_url, timeout=CONF['timeout'], wait_until="commit")
+                            try:
+                                cat_page.wait_for_selector("a[href*='/product/']", state="attached", timeout=30000)
+                            except:
+                                cat_page.reload(timeout=CONF['timeout'], wait_until="commit")
+                                cat_page.wait_for_selector("a[href*='/product/']", state="attached", timeout=30000)
+
+                            human_like_scroll(cat_page)
+
+                            for el in cat_page.locator("a[href*='/product/']").all():
+                                href = el.get_attribute("href")
+                                if href:
+                                    full_url = f"https://store.playstation.com{href}" if href.startswith("/") else href
+                                    if "/ko-kr/product/" in full_url and full_url not in visited_urls:
+                                        if full_url not in page_candidates:
+                                            page_candidates.append(full_url)
+                        except Exception as e:
+                            logger.warning(f"List load failed: {e}")
+                        finally:
+                            try: cat_page.close()
+                            except: pass
+                        bm.increment()
+
+                        if page_candidates:
+                            logger.info(f"Found {len(page_candidates)} new candidates.")
+                            for url in page_candidates:
+                                check_and_run_vip(bm)
+                                res = detail.collect(bm, url)
+                                if res:
+                                    if res.get("is_delisted"):
+                                        delisted_games.append(res)
+                                    else:
+                                        total_processed_count += 1
+                                        if res.get("discountRate", 0) > 0:
+                                            collected_deals.append(res)
+                                visited_urls.add(url)
                 finally:
-                    try: cat_page.close()
-                    except: pass
-                bm.increment()
+                    bm.close()
+        except Exception as e:
+            logger.error(f"[Phase 1/2] 수집 중 예외 발생 (Post-Phase는 계속 진행): {e}")
+            logger.error(traceback.format_exc())
 
-                if page_candidates:
-                    logger.info(f"Found {len(page_candidates)} new candidates.")
-                    for url in page_candidates:
-                        check_and_run_vip(bm)
-                        res = detail.collect(bm, url)
-                        if res:
-                            if res.get("is_delisted"):
-                                delisted_games.append(res)
-                            else:
-                                total_processed_count += 1
-                                if res.get("discountRate", 0) > 0:
-                                    collected_deals.append(res)
-                        visited_urls.add(url)
+        gc.collect()
 
-            bm.close()
+        # ── Post-Phase: PS Plus 구독권 가격 · 월간 게임 · 카탈로그 신작 ────
+        try:
+            with sync_playwright() as p:
+                bm = BrowserManager(p)
+                try:
+                    try: crawl_ps_plus_prices_no_click(bm)
+                    except Exception as e: logger.error(f"Post-Phase 1 Error: {e}")
+
+                    try: crawl_ps_plus_monthly_games(bm)
+                    except Exception as e: logger.error(f"Post-Phase 2 Error: {e}")
+
+                    try: crawl_ps_plus_catalog_games(bm)
+                    except Exception as e: logger.error(f"Post-Phase 3 Error: {e}")
+                finally:
+                    bm.close()
+        except Exception as e:
+            logger.error(f"Post-Phase Browser Error: {e}")
+
+        gc.collect()
 
         logger.info("[System] Marathon finished. Sending reports...")
         logger.info(f"[수집 경로] {detail.summary()}")
