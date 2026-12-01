@@ -1,8 +1,48 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Megaphone, Rocket, Wrench, Info, CalendarDays, ChevronRight, Triangle, Circle, Square, AlertTriangle, Loader2, Edit2, Trash2, Plus, GripVertical } from 'lucide-react';
+import {
+    X, Megaphone, Rocket, Wrench, Info, CalendarDays, ChevronRight,
+    Triangle, Circle, Square, AlertTriangle, Loader2, Edit2, Trash2, Plus,
+    Bold, Quote, List, IndentIncrease, IndentDecrease, Eye, PenLine, FileText
+} from 'lucide-react';
 import client from '../api/client';
 import { useCurrentUser } from '../hooks/useCurrentUser';
 import toast from 'react-hot-toast';
+
+const NOTICE_TEMPLATES = {
+    UPDATE: `> 이번 업데이트의 핵심 변경 사항을 한 줄로 요약해 주세요.
+
+- 주요 신규 기능
+  - 세부 설명을 입력하세요.
+  - **강조할 키워드**는 이렇게 표시할 수 있습니다.
+
+- 개선 사항
+  - 세부 개선 내용을 입력하세요.`,
+    FIX: `> 서비스 이용에 불편을 드려 죄송합니다. 확인된 오류를 수정했습니다.
+
+- 수정된 오류
+  - **오류 발생 영역**: 원인 및 수정 내용을 입력하세요.
+  - 추가 수정 사항을 입력하세요.
+
+- 참고 사항
+  - 정상 반영을 위해 필요 시 새로고침(F5)을 권장합니다.`,
+    MAINTENANCE: `> 안정적인 서비스 제공을 위해 서버 점검이 진행됩니다.
+
+- 점검 일시
+  - **2026년 00월 00일 (요일) 00:00 ~ 00:00** (약 0시간)
+
+- 점검 영향
+  - 점검 시간 동안 서비스 접속 및 트로피 동기화가 일시 중단됩니다.
+
+- 주요 작업 내용
+  - 작업 내용을 입력하세요.`,
+    INFO: `> 공지사항의 핵심 안내 문구를 입력하세요.
+
+- 안내 사항
+  - 세부 내용을 입력하세요.
+  - **중요 안내** 내용을 입력하세요.
+
+항상 PS Tracker를 이용해 주셔서 감사합니다.`
+};
 
 const getTypeConfig = (type) => {
     switch (type) {
@@ -61,6 +101,22 @@ const formatDate = (dateStr) => {
     return `${date.getFullYear()}. ${String(date.getMonth() + 1).padStart(2, '0')}. ${String(date.getDate()).padStart(2, '0')}`;
 };
 
+const renderInlineText = (text) => {
+    if (!text || !text.includes('**')) return text;
+
+    const parts = text.split(/(\*\*[^*\n]+?\*\*)/g);
+    return parts.map((part, idx) => {
+        if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+            return (
+                <strong key={idx} className="font-bold text-primary">
+                    {part.slice(2, -2)}
+                </strong>
+            );
+        }
+        return <React.Fragment key={idx}>{part}</React.Fragment>;
+    });
+};
+
 const SmartTextRenderer = ({ content, config }) => {
     if (!content) return null;
 
@@ -82,7 +138,7 @@ const SmartTextRenderer = ({ content, config }) => {
                     return (
                         <div key={idx} style={indentStyle} className="mt-2 mb-2">
                             <div className={`pl-3 md:pl-4 py-1.5 md:py-2 border-l-[3px] ${config.border} bg-surface-hover rounded-r-lg`}>
-                                <span className="text-secondary font-medium italic drop-shadow-sm">{cleanText}</span>
+                                <span className="text-secondary font-medium italic drop-shadow-sm">{renderInlineText(cleanText)}</span>
                             </div>
                         </div>
                     );
@@ -100,7 +156,7 @@ const SmartTextRenderer = ({ content, config }) => {
                             ) : (
                                 <ChevronRight className={`w-4 h-4 md:w-5 md:h-5 ${config.color} shrink-0 mt-[3px] md:mt-1 opacity-70`} />
                             )}
-                            <span className="text-secondary group-hover/card:text-primary transition-colors font-medium">{cleanText}</span>
+                            <span className="text-secondary group-hover/card:text-primary transition-colors font-medium">{renderInlineText(cleanText)}</span>
                         </div>
                     );
                 }
@@ -108,7 +164,7 @@ const SmartTextRenderer = ({ content, config }) => {
                 // 일반 텍스트
                 return (
                     <div key={idx} style={indentStyle} className="mb-1 text-secondary group-hover/card:text-primary transition-colors">
-                        {trimmedLine}
+                        {renderInlineText(trimmedLine)}
                     </div>
                 );
             })}
@@ -123,10 +179,236 @@ const NoticeModal = ({ isOpen, onClose }) => {
     const [isLoading, setIsLoading] = useState(false);
 
     const [isEditing, setIsEditing] = useState(false);
+    const [editorTab, setEditorTab] = useState('write');
+    const [editingCreatedAt, setEditingCreatedAt] = useState(null);
+    const [showTemplateConfirm, setShowTemplateConfirm] = useState(false);
     const [formData, setFormData] = useState({ type: 'INFO', title: '', content: '' });
 
     const { isAdmin } = useCurrentUser();
     const observerTarget = useRef(null);
+    const textareaRef = useRef(null);
+
+    const openNewNotice = () => {
+        setFormData({ type: 'INFO', title: '', content: '' });
+        setEditingCreatedAt(null);
+        setEditorTab('write');
+        setShowTemplateConfirm(false);
+        setIsEditing(true);
+    };
+
+    const closeEditor = () => {
+        setIsEditing(false);
+        setEditorTab('write');
+        setShowTemplateConfirm(false);
+        setEditingCreatedAt(null);
+    };
+
+    const updateContentWithSelection = (newValue, nextSelStart, nextSelEnd) => {
+        setFormData(prev => ({ ...prev, content: newValue }));
+        setShowTemplateConfirm(false);
+        requestAnimationFrame(() => {
+            if (textareaRef.current) {
+                textareaRef.current.focus();
+                textareaRef.current.setSelectionRange(nextSelStart, nextSelEnd);
+            }
+        });
+    };
+
+    const handleApplyTemplate = () => {
+        const template = NOTICE_TEMPLATES[formData.type] || NOTICE_TEMPLATES.INFO;
+        setEditorTab('write');
+        updateContentWithSelection(template, template.length, template.length);
+    };
+
+    const handleTemplateRequest = () => {
+        if (!formData.content.trim()) {
+            handleApplyTemplate();
+            return;
+        }
+        setShowTemplateConfirm(true);
+    };
+
+    const handleToggleBold = () => {
+        const el = textareaRef.current;
+        if (!el) return;
+
+        const value = formData.content;
+        const start = el.selectionStart;
+        const end = el.selectionEnd;
+
+        if (start === end) {
+            const placeholder = '강조 텍스트';
+            const nextValue = `${value.slice(0, start)}**${placeholder}**${value.slice(end)}`;
+            updateContentWithSelection(nextValue, start + 2, start + 2 + placeholder.length);
+            return;
+        }
+
+        const selected = value.slice(start, end);
+        if (selected.startsWith('**') && selected.endsWith('**') && selected.length >= 4) {
+            const unwrapped = selected.slice(2, -2);
+            const nextValue = `${value.slice(0, start)}${unwrapped}${value.slice(end)}`;
+            updateContentWithSelection(nextValue, start, start + unwrapped.length);
+            return;
+        }
+
+        if (value.slice(start - 2, start) === '**' && value.slice(end, end + 2) === '**') {
+            const nextValue = `${value.slice(0, start - 2)}${selected}${value.slice(end + 2)}`;
+            updateContentWithSelection(nextValue, start - 2, end - 2);
+            return;
+        }
+
+        const nextValue = `${value.slice(0, start)}**${selected}**${value.slice(end)}`;
+        updateContentWithSelection(nextValue, start + 2, end + 2);
+    };
+
+    const handleToggleLinePrefix = (prefix) => {
+        const el = textareaRef.current;
+        if (!el) return;
+
+        const value = formData.content;
+        const start = el.selectionStart;
+        const end = el.selectionEnd;
+
+        const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+        const effectiveEnd = end > start && value[end - 1] === '\n' ? end - 1 : end;
+        const lineEndIdx = value.indexOf('\n', effectiveEnd);
+        const lineEnd = lineEndIdx === -1 ? value.length : lineEndIdx;
+
+        const block = value.slice(lineStart, lineEnd);
+        const lines = block.split('\n');
+        const targetLines = lines.length === 1 ? lines : lines.filter(line => line.trim().length > 0);
+
+        const hasPrefix = (line) => {
+            const trimmed = line.trimStart();
+            if (prefix === '- ') return trimmed.startsWith('- ') || trimmed.startsWith('* ');
+            return trimmed.startsWith(prefix);
+        };
+
+        const shouldRemove = targetLines.length > 0 && targetLines.every(hasPrefix);
+
+        const updatedLines = lines.map((line) => {
+            if (lines.length > 1 && !line.trim()) return line;
+
+            const indentMatch = line.match(/^(\s*)/);
+            const indent = indentMatch ? indentMatch[1] : '';
+            const rest = line.slice(indent.length);
+
+            if (shouldRemove) {
+                if (prefix === '- ' && (rest.startsWith('- ') || rest.startsWith('* '))) {
+                    return indent + rest.slice(2);
+                }
+                if (rest.startsWith(prefix)) {
+                    return indent + rest.slice(prefix.length);
+                }
+                return line;
+            }
+
+            const cleanedRest = rest.replace(/^(?:> |- |\* )/, '');
+            return `${indent}${prefix}${cleanedRest}`;
+        });
+
+        const updatedBlock = updatedLines.join('\n');
+        const nextValue = `${value.slice(0, lineStart)}${updatedBlock}${value.slice(lineEnd)}`;
+
+        if (start === end) {
+            const delta = updatedBlock.length - block.length;
+            const nextPos = Math.max(lineStart, start + delta);
+            updateContentWithSelection(nextValue, nextPos, nextPos);
+        } else {
+            updateContentWithSelection(nextValue, lineStart, lineStart + updatedBlock.length);
+        }
+    };
+
+    const handleIndent = (direction) => {
+        const el = textareaRef.current;
+        if (!el) return;
+
+        const value = formData.content;
+        const start = el.selectionStart;
+        const end = el.selectionEnd;
+
+        const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+        const effectiveEnd = end > start && value[end - 1] === '\n' ? end - 1 : end;
+        const lineEndIdx = value.indexOf('\n', effectiveEnd);
+        const lineEnd = lineEndIdx === -1 ? value.length : lineEndIdx;
+
+        const block = value.slice(lineStart, lineEnd);
+        const lines = block.split('\n');
+
+        let firstLineDelta = 0;
+        let totalDelta = 0;
+
+        const updatedLines = lines.map((line, idx) => {
+            let nextLine = line;
+            if (direction > 0) {
+                nextLine = `  ${line}`;
+            } else {
+                nextLine = line.replace(/^(\t| {1,2})/, '');
+            }
+            const delta = nextLine.length - line.length;
+            if (idx === 0) firstLineDelta = delta;
+            totalDelta += delta;
+            return nextLine;
+        });
+
+        const updatedBlock = updatedLines.join('\n');
+        const nextValue = `${value.slice(0, lineStart)}${updatedBlock}${value.slice(lineEnd)}`;
+
+        if (start === end) {
+            const nextPos = Math.max(lineStart, start + firstLineDelta);
+            updateContentWithSelection(nextValue, nextPos, nextPos);
+        } else {
+            const nextStart = Math.max(lineStart, start + firstLineDelta);
+            const nextEnd = Math.max(nextStart, end + totalDelta);
+            updateContentWithSelection(nextValue, nextStart, nextEnd);
+        }
+    };
+
+    const handleTextareaKeyDown = (e) => {
+        if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+
+        if (e.key === 'Tab') {
+            e.preventDefault();
+            handleIndent(e.shiftKey ? -1 : 1);
+            return;
+        }
+
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+            e.preventDefault();
+            handleToggleBold();
+            return;
+        }
+
+        if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            const el = textareaRef.current;
+            if (!el || el.selectionStart !== el.selectionEnd) return;
+
+            const value = formData.content;
+            const pos = el.selectionStart;
+            const lineStart = value.lastIndexOf('\n', pos - 1) + 1;
+            const lineEndIdx = value.indexOf('\n', pos);
+            const lineEnd = lineEndIdx === -1 ? value.length : lineEndIdx;
+
+            const beforeCursor = value.slice(lineStart, pos);
+            const afterCursor = value.slice(pos, lineEnd);
+            const listMatch = beforeCursor.match(/^(\s*)(- |\* )(.*)$/);
+
+            if (listMatch) {
+                const [, indent, marker, rest] = listMatch;
+                e.preventDefault();
+
+                if (!rest.trim() && !afterCursor.trim()) {
+                    const nextValue = `${value.slice(0, lineStart)}${value.slice(lineEnd)}`;
+                    updateContentWithSelection(nextValue, lineStart, lineStart);
+                } else {
+                    const insertion = `\n${indent}${marker}`;
+                    const nextValue = `${value.slice(0, pos)}${insertion}${value.slice(pos)}`;
+                    const nextPos = pos + insertion.length;
+                    updateContentWithSelection(nextValue, nextPos, nextPos);
+                }
+            }
+        }
+    };
 
     const fetchNotices = async (pageNumber) => {
         if (isLoading) return;
@@ -169,7 +451,7 @@ const NoticeModal = ({ isOpen, onClose }) => {
                 toast.success('공지사항이 등록되었습니다.', { id: toastId });
             }
 
-            setIsEditing(false);
+            closeEditor();
             setFormData({ type: 'INFO', title: '', content: '' });
             setPage(0);
             setHasMore(true);
@@ -223,6 +505,9 @@ const NoticeModal = ({ isOpen, onClose }) => {
             title: notice.title,
             content: notice.content
         });
+        setEditingCreatedAt(notice.createdAt);
+        setEditorTab('write');
+        setShowTemplateConfirm(false);
         setIsEditing(true);
     };
 
@@ -236,6 +521,7 @@ const NoticeModal = ({ isOpen, onClose }) => {
             fetchNotices(0);
         } else {
             document.body.style.overflow = '';
+            closeEditor();
         }
 
         return () => {
@@ -268,10 +554,12 @@ const NoticeModal = ({ isOpen, onClose }) => {
 
     if (!isOpen) return null;
 
+    const previewConfig = getTypeConfig(formData.type);
+
     return (
         <div
             className="fixed inset-0 z-50 flex items-center justify-center p-0 md:p-6 bg-backdrop backdrop-blur-sm animate-fadeIn"
-            onClick={() => isEditing ? setIsEditing(false) : onClose()}
+            onClick={() => { if (!isEditing) onClose(); }}
         >
             <div
                 className="bg-base md:border md:border-divider md:rounded-2xl w-full h-full md:h-auto md:max-h-[85vh] max-w-3xl shadow-2xl relative overflow-hidden flex flex-col animate-in zoom-in-95 duration-200"
@@ -288,10 +576,7 @@ const NoticeModal = ({ isOpen, onClose }) => {
 
                             {isAdmin && !isEditing && (
                                 <button
-                                    onClick={() => {
-                                        setFormData({ type: 'INFO', title: '', content: '' });
-                                        setIsEditing(true);
-                                    }}
+                                    onClick={openNewNotice}
                                     className="hidden sm:flex shrink-0 items-center gap-1.5 px-2.5 py-1 bg-[var(--bento-blue-from)] hover:bg-ps-blue/20 text-ps-blue hover:text-blue-600 border border-[color:var(--bento-blue-border)] rounded-lg text-xs font-bold transition-colors ml-auto"
                                 >
                                     <Plus className="w-3.5 h-3.5" /> 공지 작성
@@ -305,12 +590,12 @@ const NoticeModal = ({ isOpen, onClose }) => {
 
                     <div className="relative z-10 flex items-center gap-2">
                         {isAdmin && !isEditing && (
-                            <button onClick={() => { setFormData({ type: 'INFO', title: '', content: '' }); setIsEditing(true); }} className="sm:hidden p-2 rounded-full bg-[var(--bento-blue-from)] text-ps-blue border border-[color:var(--bento-blue-border)]">
+                            <button onClick={openNewNotice} className="sm:hidden p-2 rounded-full bg-[var(--bento-blue-from)] text-ps-blue border border-[color:var(--bento-blue-border)]">
                                 <Plus className="w-5 h-5" />
                             </button>
                         )}
                         <button
-                            onClick={() => isEditing ? setIsEditing(false) : onClose()}
+                            onClick={() => isEditing ? closeEditor() : onClose()}
                             className="p-2 rounded-full bg-base hover:bg-surface-hover text-secondary hover:text-primary border border-transparent hover:border-divider transition-colors"
                         >
                             <X className="w-5 h-5 md:w-6 md:h-6" />
@@ -320,50 +605,220 @@ const NoticeModal = ({ isOpen, onClose }) => {
 
                 <div className="flex-1 overflow-y-auto custom-scrollbar p-4 md:p-8 bg-base">
                     {isEditing ? (
-                        <div className="animate-fadeIn space-y-4 md:space-y-6">
+                        <div className="animate-fadeIn space-y-4 md:space-y-5">
                             <div>
                                 <label className="block text-xs md:text-sm font-bold text-secondary mb-1.5 md:mb-2">공지 타입</label>
-                                <select
-                                    value={formData.type}
-                                    onChange={(e) => setFormData({...formData, type: e.target.value})}
-                                    className="w-full bg-surface border border-divider rounded-xl px-4 py-3 text-primary focus:border-ps-blue outline-none transition-all appearance-none text-sm md:text-base shadow-inner"
-                                >
-                                    <option value="INFO" className="bg-base text-primary">일반 공지 (INFO)</option>
-                                    <option value="UPDATE" className="bg-base text-primary">기능 업데이트 (UPDATE)</option>
-                                    <option value="FIX" className="bg-base text-primary">버그 수정 (FIX)</option>
-                                    <option value="MAINTENANCE" className="bg-base text-primary">서버 점검 (MAINTENANCE)</option>
-                                </select>
+                                <div className="flex flex-col sm:flex-row gap-2">
+                                    <select
+                                        value={formData.type}
+                                        onChange={(e) => {
+                                            setFormData({ ...formData, type: e.target.value });
+                                            setShowTemplateConfirm(false);
+                                        }}
+                                        className="flex-1 bg-surface border border-divider rounded-xl px-4 py-3 text-primary focus:border-ps-blue outline-none transition-all appearance-none text-sm md:text-base shadow-inner"
+                                    >
+                                        <option value="INFO" className="bg-base text-primary">일반 공지 (INFO)</option>
+                                        <option value="UPDATE" className="bg-base text-primary">기능 업데이트 (UPDATE)</option>
+                                        <option value="FIX" className="bg-base text-primary">버그 수정 (FIX)</option>
+                                        <option value="MAINTENANCE" className="bg-base text-primary">서버 점검 (MAINTENANCE)</option>
+                                    </select>
+                                    <button
+                                        type="button"
+                                        onClick={handleTemplateRequest}
+                                        className={`shrink-0 flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-0 rounded-xl border text-xs md:text-sm font-bold transition-colors ${previewConfig.bg} ${previewConfig.color} ${previewConfig.border} hover:opacity-90`}
+                                    >
+                                        <FileText className="w-4 h-4 shrink-0" />
+                                        <span>{previewConfig.label} 템플릿 채우기</span>
+                                    </button>
+                                </div>
+
+                                {showTemplateConfirm && (
+                                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-surface border border-divider text-xs md:text-sm animate-fadeIn">
+                                        <span className="text-secondary font-medium">
+                                            작성 중인 본문을 <strong className="text-primary">{previewConfig.label}</strong> 템플릿으로 덮어쓸까요?
+                                        </span>
+                                        <div className="flex items-center gap-1.5 ml-auto">
+                                            <button
+                                                type="button"
+                                                onClick={handleApplyTemplate}
+                                                className="px-3 py-1.5 rounded-lg bg-ps-blue hover:bg-blue-600 text-white font-bold text-xs transition-colors"
+                                            >
+                                                덮어쓰기
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowTemplateConfirm(false)}
+                                                className="px-3 py-1.5 rounded-lg bg-base hover:bg-surface-hover border border-divider text-secondary hover:text-primary font-bold text-xs transition-colors"
+                                            >
+                                                취소
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
+
                             <div>
                                 <label className="block text-xs md:text-sm font-bold text-secondary mb-1.5 md:mb-2">제목</label>
                                 <input
                                     type="text"
                                     value={formData.title}
-                                    onChange={(e) => setFormData({...formData, title: e.target.value})}
+                                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                                     placeholder="공지사항 제목을 입력하세요"
                                     className="w-full bg-surface border border-divider rounded-xl px-4 py-3 text-primary placeholder-muted focus:border-ps-blue outline-none transition-all text-sm md:text-base shadow-inner"
                                 />
                             </div>
+
                             <div>
-                                <label className="block text-xs md:text-sm font-bold text-secondary mb-1.5 md:mb-2 flex justify-between">
-                                    <span>내용 작성 요령</span>
-                                    <span className="text-muted font-normal">'- ' 로 시작하면 리스트 형태(아이콘) 적용</span>
-                                </label>
-                                <textarea
-                                    value={formData.content}
-                                    onChange={(e) => setFormData({...formData, content: e.target.value})}
-                                    placeholder="내용을 입력하세요. 엔터를 두 번 치면 문단이 나뉩니다."
-                                    className="w-full h-48 md:h-64 bg-surface border border-divider rounded-xl px-4 py-3 text-primary placeholder-muted focus:border-ps-blue outline-none transition-all resize-none custom-scrollbar text-sm md:text-base leading-relaxed shadow-inner"
-                                />
+                                <div className="flex items-center justify-between gap-2 mb-1.5 md:mb-2">
+                                    <label className="text-xs md:text-sm font-bold text-secondary">내용</label>
+                                    <div className="inline-flex items-center p-0.5 bg-surface border border-divider rounded-lg">
+                                        <button
+                                            type="button"
+                                            onClick={() => setEditorTab('write')}
+                                            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold transition-colors ${
+                                                editorTab === 'write'
+                                                    ? 'bg-ps-blue text-white shadow-sm'
+                                                    : 'text-secondary hover:text-primary'
+                                            }`}
+                                        >
+                                            <PenLine className="w-3.5 h-3.5" /> 작성
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setEditorTab('preview')}
+                                            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold transition-colors ${
+                                                editorTab === 'preview'
+                                                    ? 'bg-ps-blue text-white shadow-sm'
+                                                    : 'text-secondary hover:text-primary'
+                                            }`}
+                                        >
+                                            <Eye className="w-3.5 h-3.5" /> 미리보기
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {editorTab === 'write' ? (
+                                    <div className="bg-surface border border-divider rounded-xl overflow-hidden focus-within:border-ps-blue transition-all shadow-inner">
+                                        {/* 포맷팅 미니 툴바 */}
+                                        <div className="flex flex-wrap items-center gap-1 px-2 sm:px-2.5 py-1.5 sm:py-2 border-b border-divider bg-base/40">
+                                            <button
+                                                type="button"
+                                                onMouseDown={(e) => e.preventDefault()}
+                                                onClick={handleToggleBold}
+                                                title="굵게 (Ctrl+B)"
+                                                aria-label="굵게"
+                                                className="flex items-center gap-1 px-2.5 py-2 sm:px-2 sm:py-1.5 rounded-lg text-xs font-bold text-secondary hover:text-primary hover:bg-surface-hover active:bg-surface-hover transition-colors"
+                                            >
+                                                <Bold className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+                                                <span className="hidden sm:inline">굵게</span>
+                                            </button>
+                                            <div className="w-px h-4 bg-divider mx-0.5" />
+                                            <button
+                                                type="button"
+                                                onMouseDown={(e) => e.preventDefault()}
+                                                onClick={() => handleToggleLinePrefix('> ')}
+                                                title="인용구 (> )"
+                                                aria-label="인용구"
+                                                className="flex items-center gap-1 px-2.5 py-2 sm:px-2 sm:py-1.5 rounded-lg text-xs font-bold text-secondary hover:text-primary hover:bg-surface-hover active:bg-surface-hover transition-colors"
+                                            >
+                                                <Quote className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+                                                <span className="hidden sm:inline">인용구</span>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onMouseDown={(e) => e.preventDefault()}
+                                                onClick={() => handleToggleLinePrefix('- ')}
+                                                title="목록 (- )"
+                                                aria-label="목록"
+                                                className="flex items-center gap-1 px-2.5 py-2 sm:px-2 sm:py-1.5 rounded-lg text-xs font-bold text-secondary hover:text-primary hover:bg-surface-hover active:bg-surface-hover transition-colors"
+                                            >
+                                                <List className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+                                                <span className="hidden sm:inline">목록</span>
+                                            </button>
+                                            <div className="w-px h-4 bg-divider mx-0.5" />
+                                            <button
+                                                type="button"
+                                                onMouseDown={(e) => e.preventDefault()}
+                                                onClick={() => handleIndent(1)}
+                                                title="들여쓰기 (Tab)"
+                                                aria-label="들여쓰기"
+                                                className="flex items-center gap-1 px-2.5 py-2 sm:px-2 sm:py-1.5 rounded-lg text-xs font-bold text-secondary hover:text-primary hover:bg-surface-hover active:bg-surface-hover transition-colors"
+                                            >
+                                                <IndentIncrease className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+                                                <span className="hidden sm:inline">들여쓰기</span>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onMouseDown={(e) => e.preventDefault()}
+                                                onClick={() => handleIndent(-1)}
+                                                title="내어쓰기 (Shift+Tab)"
+                                                aria-label="내어쓰기"
+                                                className="flex items-center gap-1 px-2.5 py-2 sm:px-2 sm:py-1.5 rounded-lg text-xs font-bold text-secondary hover:text-primary hover:bg-surface-hover active:bg-surface-hover transition-colors"
+                                            >
+                                                <IndentDecrease className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+                                                <span className="hidden sm:inline">내어쓰기</span>
+                                            </button>
+                                        </div>
+
+                                        <textarea
+                                            ref={textareaRef}
+                                            value={formData.content}
+                                            onChange={(e) => {
+                                                setFormData({ ...formData, content: e.target.value });
+                                                if (showTemplateConfirm) setShowTemplateConfirm(false);
+                                            }}
+                                            onKeyDown={handleTextareaKeyDown}
+                                            placeholder="내용을 입력하거나 상단의 템플릿 채우기 버튼을 눌러 시작해 보세요."
+                                            className="w-full h-56 md:h-72 bg-transparent px-4 py-3 text-primary placeholder-muted outline-none resize-none custom-scrollbar text-sm md:text-base leading-relaxed"
+                                        />
+
+                                        <div className="px-3.5 py-2 border-t border-divider/70 bg-base/25 text-[11px] text-muted flex flex-wrap gap-x-3 gap-y-1">
+                                            <span className="sm:hidden">상단 툴바로 서식 적용</span>
+                                            <span className="hidden sm:inline"><strong className="text-secondary">Tab / Shift+Tab</strong> 들여쓰기</span>
+                                            <span className="hidden sm:inline"><strong className="text-secondary">Ctrl+B</strong> **굵게**</span>
+                                            <span><strong className="text-secondary">Enter</strong> 목록 자동 이어쓰기</span>
+                                            <span><strong className="text-secondary">빈 줄</strong> 문단 나눔</span>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="bg-surface border border-divider rounded-2xl p-4 md:p-6 shadow-sm min-h-[16rem] md:min-h-[20rem] group/card">
+                                        <div className="flex flex-wrap justify-between items-center gap-3 mb-3 md:mb-4">
+                                            <div className="flex items-center gap-2">
+                                                <span className={`flex items-center gap-1.5 px-2 py-0.5 md:px-2.5 md:py-1 rounded-md text-[10px] md:text-xs font-bold border ${previewConfig.bg} ${previewConfig.color} ${previewConfig.border}`}>
+                                                    {previewConfig.icon} {previewConfig.label}
+                                                </span>
+                                            </div>
+                                            <div className="flex items-center gap-1 md:gap-1.5 text-secondary text-[10px] md:text-xs font-bold">
+                                                <CalendarDays className="w-3 h-3 md:w-3.5 md:h-3.5" />
+                                                {formatDate(editingCreatedAt || new Date().toISOString())}
+                                            </div>
+                                        </div>
+
+                                        <h3 className="text-base md:text-xl font-bold text-primary mb-3 md:mb-5 tracking-tight leading-snug">
+                                            {formData.title.trim() || <span className="text-muted font-normal">제목을 입력하세요</span>}
+                                        </h3>
+
+                                        {formData.content.trim() ? (
+                                            <SmartTextRenderer content={formData.content} config={previewConfig} />
+                                        ) : (
+                                            <div className="py-10 text-center text-muted text-xs md:text-sm">
+                                                작성된 내용이 없습니다. 작성 탭에서 내용을 입력하거나 템플릿을 채워보세요.
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
                             </div>
+
                             <div className="flex gap-3 pt-4 border-t border-divider pb-6 md:pb-0">
                                 <button
-                                    onClick={() => setIsEditing(false)}
+                                    type="button"
+                                    onClick={closeEditor}
                                     className="flex-1 bg-surface hover:bg-surface-hover border border-divider text-secondary hover:text-primary font-bold py-3 md:py-3.5 rounded-xl transition-colors text-sm md:text-base"
                                 >
                                     취소
                                 </button>
                                 <button
+                                    type="button"
                                     onClick={handleSubmit}
                                     className="flex-1 bg-ps-blue hover:bg-blue-600 text-white font-black py-3 md:py-3.5 rounded-xl shadow-[0_0_20px_rgba(59,130,246,0.4)] transition-colors text-sm md:text-base"
                                 >
