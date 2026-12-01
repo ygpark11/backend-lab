@@ -1524,7 +1524,7 @@ export default function GameDetailPage() {
                                     </div>
                                     <div>
                                         <h4 className="text-yellow-400 font-black text-sm sm:text-base mb-0.5">
-                                            PS Plus 스페셜 / 디럭스 게임 카탈로그 포함
+                                            PS Plus 스페셜 / 프리미엄 게임 카탈로그 포함
                                         </h4>
                                         <p className="text-secondary dark:text-zinc-300 text-xs font-medium">
                                             PS Plus 구독 회원은 추가 결제 없이 지금 바로 무료로 다운로드 및 플레이할 수 있습니다.

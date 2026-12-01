@@ -31,7 +31,7 @@ const TIER_BENEFITS = {
         { name: "월간 게임", isNew: true },
         { name: "온라인 멀티플레이", isNew: true },
         { name: "독점 할인", isNew: true },
-        { name: "독점 콘텐츠", isNew: true },
+        { name: "독점 팩", isNew: true },
         { name: "클라우드 스토리지", isNew: true },
         { name: "셰어플레이", isNew: true }
     ],
@@ -40,10 +40,11 @@ const TIER_BENEFITS = {
         { name: "게임 카탈로그", isNew: true, highlight: true },
         { name: "Ubisoft+ Classics", isNew: true, highlight: true }
     ],
-    DELUXE: [
+    PREMIUM: [
         { name: "스페셜의 모든 혜택 기본 포함", isBase: true },
         { name: "클래식 카탈로그", isNew: true, highlight: true },
-        { name: "게임 체험판", isNew: true, highlight: true }
+        { name: "게임 체험판", isNew: true, highlight: true },
+        { name: "클라우드 스트리밍", isNew: true, highlight: true }
     ]
 };
 
@@ -97,6 +98,8 @@ const PsPlusPricingPage = () => {
 
     const prices = pricingData?.pricingData || {};
     const history = pricingData?.historyData || {};
+    const premiumPrices = prices?.PREMIUM || prices?.DELUXE;
+    const premiumTierKey = history?.PREMIUM ? 'PREMIUM' : 'DELUXE';
     const currentDurationObj = DURATION_OPTIONS.find(d => d.id === selectedDuration) || DURATION_OPTIONS[2];
 
     const openChartModal = (tier, title) => {
@@ -116,7 +119,7 @@ const PsPlusPricingPage = () => {
         <div className="min-h-screen bg-base text-primary pt-20 sm:pt-24 pb-12 sm:pb-16 px-4 sm:px-6 lg:px-8 font-sans relative overflow-x-hidden transition-colors duration-500 select-none flex flex-col justify-between">
             <SEO
                 title="PS Plus 요금제 비교"
-                description="PlayStation Plus 에센셜, 스페셜, 디럭스 구독권 실시간 가격 비교 및 역대 최저가 추이"
+                description="PlayStation Plus 에센셜, 스페셜, 프리미엄 구독권 실시간 가격 비교 및 역대 최저가 추이"
                 url="https://ps-signal.com/ps-plus"
             />
 
@@ -265,16 +268,16 @@ const PsPlusPricingPage = () => {
                             onOpenChart={() => openChartModal('SPECIAL', '스페셜 (Special)')}
                         />
 
-                        {/* 3. Deluxe (PlayStation Ice Blue / Platinum) */}
+                        {/* 3. Premium (PlayStation Ice Blue / Platinum) */}
                         <GoldenPricingCard
-                            tier="DELUXE"
-                            name="디럭스"
-                            subName="DELUXE"
-                            price={prices?.DELUXE?.[selectedDuration]}
-                            discountPrice={prices?.DELUXE?.[selectedDuration.replace('price', 'discountPrice')]}
-                            discountRate={prices?.DELUXE?.[selectedDuration.replace('price', 'discountRate')] || 0}
-                            saleEndDate={prices?.DELUXE?.[selectedDuration.replace('price', 'saleEndDate')] || null}
-                            benefits={TIER_BENEFITS.DELUXE}
+                            tier="PREMIUM"
+                            name="프리미엄"
+                            subName="PREMIUM"
+                            price={premiumPrices?.[selectedDuration]}
+                            discountPrice={premiumPrices?.[selectedDuration.replace('price', 'discountPrice')]}
+                            discountRate={premiumPrices?.[selectedDuration.replace('price', 'discountRate')] || 0}
+                            saleEndDate={premiumPrices?.[selectedDuration.replace('price', 'saleEndDate')] || null}
+                            benefits={TIER_BENEFITS.PREMIUM}
                             theme="premium"
                             icon={Sparkles}
                             durationMonths={currentDurationObj.months}
@@ -282,7 +285,7 @@ const PsPlusPricingPage = () => {
                             onCatalogClick={() => navigate('/games?inCatalog=true')}
                             onMonthlyGamesClick={() => navigate('/monthly-games')}
                             onExclusiveClick={() => navigate('/games?isPlusExclusive=true')}
-                            onOpenChart={() => openChartModal('DELUXE', '디럭스 (Deluxe)')}
+                            onOpenChart={() => openChartModal(premiumTierKey, '프리미엄 (Premium)')}
                         />
                     </div>
                 )}

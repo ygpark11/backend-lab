@@ -884,7 +884,7 @@ const InsightsPage = () => {
                                 </div>
                             </div>
 
-                            {/* 🎮 스페셜/디럭스 카탈로그 무료 (구독제 무료 혜택) */}
+                            {/* 🎮 스페셜/프리미엄 카탈로그 무료 (구독제 무료 혜택) */}
                             <div
                                 onClick={() => navigate('/games?inCatalog=true')}
                                 className="relative overflow-hidden rounded-2xl bg-surface/95 dark:bg-surface/90 border border-divider-strong p-4 sm:p-5 cursor-pointer group hover:border-yellow-500/50 hover:shadow-[0_0_25px_rgba(234,179,8,0.15)] transition-all duration-300 flex items-center justify-between"
@@ -894,7 +894,7 @@ const InsightsPage = () => {
                                         <Gamepad2 className="w-5 h-5" />
                                     </div>
                                     <div>
-                                        <span className="text-[10px] text-yellow-500 font-extrabold uppercase tracking-wider block mb-0.5">PS Plus Extra / Deluxe</span>
+                                        <span className="text-[10px] text-yellow-500 font-extrabold uppercase tracking-wider block mb-0.5">PS Plus Extra / Premium</span>
                                         <h3 className="text-sm font-black text-primary">구독제 무료 혜택</h3>
                                     </div>
                                 </div>

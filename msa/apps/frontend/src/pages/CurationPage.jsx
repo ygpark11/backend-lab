@@ -154,7 +154,7 @@ const THEMES = [
         Icon: Gamepad2,
         category: 'PS 생태계',
         copy: 'PS Plus 지금 당장 넣어야 할 카탈로그 대작',
-        subtitle: 'PS Plus 스페셜/디럭스 무료 카탈로그 + 평점 80+',
+        subtitle: 'PS Plus 스페셜/프리미엄 무료 카탈로그 + 평점 80+',
         badge: 'PS PLUS MUST-PLAY',
         color: { text: '#0070d1', glow: 'rgba(0,112,209,0.2)', border: 'rgba(0,112,209,0.45)', bg: 'rgba(0,112,209,0.1)' },
         params: { inCatalog: true, minMetaScore: 80, sort: 'discountRate,desc' }

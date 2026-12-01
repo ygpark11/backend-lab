@@ -103,7 +103,7 @@ const HELP_CONTENT = {
         content: (
             <ul className="text-sm text-secondary space-y-3">
                 <li><strong className="text-primary">Pro 향상 꿀딜:</strong> PS5 Pro 기기 성능 업데이트가 지원되는 타이틀 중 현재 할인 중인 게임 수입니다.</li>
-                <li><strong className="text-yellow-500">구독자 무료 혜택:</strong> PS Plus 스페셜/디럭스 카탈로그에 포함되어 구독자라면 즉시 무료 플레이가 가능한 게임 수입니다.</li>
+                <li><strong className="text-yellow-500">구독자 무료 혜택:</strong> PS Plus 스페셜/프리미엄 카탈로그에 포함되어 구독자라면 즉시 무료 플레이가 가능한 게임 수입니다.</li>
                 <li><strong className="text-yellow-500">PLUS 전용 혜택:</strong> 일반 유저보다 더 높은 할인율이 적용되는 구독자 전용 세일 게임 수입니다.</li>
             </ul>
         ),
@@ -144,7 +144,7 @@ const HELP_CONTENT = {
                     <li className="flex gap-2 items-start">
                         <Sparkles className="w-4 h-4 mt-0.5 text-amber-500 shrink-0" />
                         <span>
-                            <strong className="text-amber-500">디럭스:</strong> 고전 클래식 게임 카탈로그와 최신작 게임 체험판까지 모든 혜택을 제공하는 프리미엄 플랜입니다.
+                            <strong className="text-amber-500">프리미엄:</strong> 클래식 카탈로그, 게임 체험판, 클라우드 스트리밍까지 모든 혜택을 제공하는 최상위 플랜입니다.
                         </span>
                     </li>
                 </ul>

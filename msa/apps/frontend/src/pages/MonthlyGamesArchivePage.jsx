@@ -328,7 +328,7 @@ const MonthlyGamesArchivePage = () => {
                             <p className="text-xs sm:text-sm text-secondary font-medium leading-relaxed break-keep">
                                 {isEssential
                                     ? '매달 무료로 제공되는 에센셜 게임의 발자취를 확인하세요. 기간 내 라이브러리에 등록한 타이틀은 구독 중 영구 플레이가 보장됩니다.'
-                                    : '스페셜·디럭스 요금제에서 즐길 수 있는 게임 카탈로그 라인업의 월별 추가 이력을 한눈에 추적합니다.'
+                                    : '스페셜·프리미엄 요금제에서 즐길 수 있는 게임 카탈로그 라인업의 월별 추가 이력을 한눈에 추적합니다.'
                                 }
                             </p>
                         </div>
@@ -355,7 +355,7 @@ const MonthlyGamesArchivePage = () => {
                                 }`}
                             >
                                 <Layers className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                                <span>신규 카탈로그 (EXTRA/DELUXE)</span>
+                                <span>신규 카탈로그 (EXTRA/PREMIUM)</span>
                             </button>
                         </div>
                     </div>

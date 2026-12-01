@@ -165,14 +165,14 @@ export default function CompareModal({ isOpen, onClose }) {
         if (isACatalog && !isBCatalog) {
             return (
                 <>
-                    <span className="text-cyan-600 dark:text-cyan-300 font-bold">{titleA}</span>는 <span className="text-amber-500 font-bold">PS Plus 게임 카탈로그</span> 등록작입니다. 스페셜/디럭스 구독자라면 추가 결제 없이 무료로 플레이 가능합니다.
+                    <span className="text-cyan-600 dark:text-cyan-300 font-bold">{titleA}</span>는 <span className="text-amber-500 font-bold">PS Plus 게임 카탈로그</span> 등록작입니다. 스페셜/프리미엄 구독자라면 추가 결제 없이 무료로 플레이 가능합니다.
                 </>
             );
         }
         if (isBCatalog && !isACatalog) {
             return (
                 <>
-                    <span className="text-rose-600 dark:text-rose-300 font-bold">{titleB}</span>는 <span className="text-amber-500 font-bold">PS Plus 게임 카탈로그</span> 등록작입니다. 스페셜/디럭스 구독자라면 추가 결제 없이 무료로 플레이 가능합니다.
+                    <span className="text-rose-600 dark:text-rose-300 font-bold">{titleB}</span>는 <span className="text-amber-500 font-bold">PS Plus 게임 카탈로그</span> 등록작입니다. 스페셜/프리미엄 구독자라면 추가 결제 없이 무료로 플레이 가능합니다.
                 </>
             );
         }
