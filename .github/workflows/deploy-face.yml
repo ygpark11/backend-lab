@@ -6,6 +6,7 @@ on:
     paths:
       - 'msa/apps/frontend/**'            # 리액트 코드가 바뀌거나
       - 'msa/docker-compose-brain.yml'    # 1호기 설정(Nginx 등)이 바뀌거나
+      - 'msa/Caddyfile'                   # Caddy 설정이 바뀌거나
       - '.github/workflows/deploy-face.yml' # 이 파일 자체가 바뀔 때
 
 jobs:
@@ -76,8 +77,19 @@ jobs:
             # 2. 컨테이너 교체
             docker compose -f docker-compose-brain.yml up -d frontend
 
-            # 3. Caddy 실행 (이미 실행 중이면 무시됨)
-            docker compose -f docker-compose-brain.yml up -d caddy
+            # 3. Caddy 실행 및 Caddyfile 변경 시에만 재생성 (단일 파일 바인드 마운트 inode 변경 대응)
+            if ! docker ps --format '{{.Names}}' | grep -qx 'ps-tracker-caddy'; then
+              docker compose -f docker-compose-brain.yml up -d caddy
+            else
+              HOST_HASH=$(sha256sum ./Caddyfile | awk '{print $1}')
+              CONTAINER_HASH=$(docker exec ps-tracker-caddy sha256sum /etc/caddy/Caddyfile 2>/dev/null | awk '{print $1}')
+              if [ "$HOST_HASH" != "$CONTAINER_HASH" ]; then
+                echo "Caddyfile changed — recreating caddy container..."
+                docker compose -f docker-compose-brain.yml up -d --force-recreate caddy
+              else
+                echo "Caddyfile unchanged — keeping caddy running."
+              fi
+            fi
 
             # 4. 찌꺼기 청소
             docker image prune -f
