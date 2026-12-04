@@ -49,9 +49,6 @@ public interface GameRepository extends JpaRepository<Game, Long>, GameRepositor
 
     List<Game> findByFamilyIdOrderByOriginalPriceAsc(String familyId);
 
-    @Query("SELECT g.id FROM Game g ORDER BY g.id")
-    List<Long> findAllIds();
-
     @Query("SELECT g.id FROM Game g WHERE g.familyId = :familyId")
     List<Long> findIdsByFamilyId(@Param("familyId") String familyId);
 

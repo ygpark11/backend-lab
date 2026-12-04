@@ -2,6 +2,7 @@
 // App.jsx의 lazyWithReload(() => import(...))와 같은 모듈을 가리켜야 같은 청크가 재사용됨
 const MAIN_ROUTE_IMPORTS = [
     () => import('../pages/GameDetailPage'),
+    () => import('../pages/NotesListPage'),
     () => import('../pages/CurationPage'),
     () => import('../pages/PioneerCandidatesPage'),
     () => import('../pages/InsightsPage'),

@@ -25,6 +25,10 @@ const ArcadePage = lazyWithReload(() => import('./pages/ArcadePage'));
 const PrivacyPage = lazyWithReload(() => import('./pages/PrivacyPage'));
 const TermsPage = lazyWithReload(() => import('./pages/TermsPage'));
 const GuidePage = lazyWithReload(() => import('./pages/GuidePage'));
+const AboutPage = lazyWithReload(() => import('./pages/AboutPage'));
+const NotesListPage = lazyWithReload(() => import('./pages/NotesListPage'));
+const NoteDetailPage = lazyWithReload(() => import('./pages/NoteDetailPage'));
+const NotFoundPage = lazyWithReload(() => import('./pages/NotFoundPage'));
 
 // 페이지 청크 로딩 중 화면 높이를 확보해 푸터가 밀리는 레이아웃 이동 방지
 const PageFallback = () => (
@@ -51,18 +55,21 @@ function AppRoutes() {
     return (
         <Suspense fallback={<PageFallback />}>
             <Routes location={background || location}>
-                <Route path="/" element={<Navigate to="/games" replace />} />
                 <Route path="/login" element={<Navigate to="/games" replace />} />
 
                 <Route element={<Layout />}>
+                    <Route path="/" element={<GameListPage />} />
                     <Route path="/games" element={<GameListPage />} />
                     <Route path="/games/:id" element={<GameDetailPage />} />
+                    <Route path="/notes" element={<NotesListPage />} />
+                    <Route path="/notes/:slug" element={<NoteDetailPage />} />
                     <Route path="/curation" element={<CurationPage />} />
                     <Route path="/discover" element={<PioneerCandidatesPage />} />
                     <Route path="/insights" element={<InsightsPage />} />
                     <Route path="/arcade" element={<ArcadePage />} />
                     <Route path="/ps-plus" element={<PsPlusPricingPage />} />
                     <Route path="/monthly-games" element={<MonthlyGamesArchivePage />} />
+                    <Route path="/about" element={<AboutPage />} />
                     <Route path="/privacy" element={<PrivacyPage />} />
                     <Route path="/terms" element={<TermsPage />} />
                     <Route path="/guide" element={<GuidePage />} />
@@ -78,6 +85,7 @@ function AppRoutes() {
                         path="/admin"
                         element={<ProtectedRoute><AdminPage /></ProtectedRoute>}
                     />
+                    <Route path="*" element={<NotFoundPage />} />
                 </Route>
             </Routes>
 

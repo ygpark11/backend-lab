@@ -2,53 +2,122 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
         <loc>https://ps-signal.com/</loc>
-        <lastmod>2026-07-04</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <changefreq>daily</changefreq>
         <priority>1.0</priority>
     </url>
 
     <url>
-        <loc>https://ps-signal.com/games</loc>
-        <lastmod>2026-07-04</lastmod>
-        <changefreq>always</changefreq>
+        <loc>https://ps-signal.com/notes</loc>
+        <lastmod>2026-12-04</lastmod>
+        <changefreq>weekly</changefreq>
         <priority>0.9</priority>
     </url>
 
     <url>
-        <loc>https://ps-signal.com/ps-plus</loc>
-        <lastmod>2026-07-04</lastmod>
-        <changefreq>daily</changefreq>
+        <loc>https://ps-signal.com/notes/2026-12-year-end-sale-briefing</loc>
+        <lastmod>2026-12-04</lastmod>
+        <changefreq>weekly</changefreq>
         <priority>0.8</priority>
+    </url>
+
+    <url>
+        <loc>https://ps-signal.com/notes/edition-price-inversion-guide</loc>
+        <lastmod>2026-12-04</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+
+    <url>
+        <loc>https://ps-signal.com/notes/ps-plus-tier-choice-and-discount-guide</loc>
+        <lastmod>2026-12-04</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+
+    <url>
+        <loc>https://ps-signal.com/notes/ff7-rebirth-deluxe-buy-or-wait</loc>
+        <lastmod>2026-12-04</lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>0.8</priority>
+    </url>
+
+    <url>
+        <loc>https://ps-signal.com/notes/astro-bot-defense-tier-analysis</loc>
+        <lastmod>2026-12-04</lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>0.8</priority>
+    </url>
+
+    <url>
+        <loc>https://ps-signal.com/notes/score-gap-and-catalog-trap-check</loc>
+        <lastmod>2026-12-04</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+
+    <url>
+        <loc>https://ps-signal.com/notes/ps-store-annual-sale-calendar-guide</loc>
+        <lastmod>2026-12-04</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+
+    <url>
+        <loc>https://ps-signal.com/ps-plus</loc>
+        <lastmod>2026-12-04</lastmod>
+        <changefreq>daily</changefreq>
+        <priority>0.9</priority>
     </url>
 
     <url>
         <loc>https://ps-signal.com/monthly-games</loc>
-        <lastmod>2026-07-04</lastmod>
-        <changefreq>daily</changefreq>
-        <priority>0.8</priority>
-    </url>
-
-    <url>
-        <loc>https://ps-signal.com/discover</loc>
-        <lastmod>2026-07-04</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <changefreq>daily</changefreq>
         <priority>0.8</priority>
     </url>
 
     <url>
         <loc>https://ps-signal.com/curation</loc>
-        <lastmod>2026-07-04</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <changefreq>daily</changefreq>
         <priority>0.7</priority>
     </url>
 
     <url>
         <loc>https://ps-signal.com/insights</loc>
-        <lastmod>2026-07-04</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <changefreq>daily</changefreq>
         <priority>0.7</priority>
     </url>
 
+    <url>
+        <loc>https://ps-signal.com/discover</loc>
+        <lastmod>2026-12-04</lastmod>
+        <changefreq>daily</changefreq>
+        <priority>0.6</priority>
+    </url>
+
+    <url>
+        <loc>https://ps-signal.com/arcade</loc>
+        <lastmod>2026-12-04</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.5</priority>
+    </url>
+
+    <url>
+        <loc>https://ps-signal.com/guide</loc>
+        <lastmod>2026-12-04</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+
+    <url>
+        <loc>https://ps-signal.com/about</loc>
+        <lastmod>2026-12-04</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
 
     <url>
         <loc>https://ps-signal.com/privacy</loc>
@@ -62,12 +131,5 @@
         <lastmod>2026-11-04</lastmod>
         <changefreq>yearly</changefreq>
         <priority>0.3</priority>
-    </url>
-
-    <url>
-        <loc>https://ps-signal.com/guide</loc>
-        <lastmod>2026-11-04</lastmod>
-        <changefreq>monthly</changefreq>
-        <priority>0.6</priority>
     </url>
 </urlset>

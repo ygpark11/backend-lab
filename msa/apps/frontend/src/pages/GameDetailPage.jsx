@@ -1,5 +1,5 @@
 import React, { useEffect, useState, Suspense } from 'react';
-import { useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { useTransitionNavigate } from '../hooks/useTransitionNavigate';
 import client from '../api/client';
 import { upsertWishlist, removeWishlist } from '../api/wishlistApi';
@@ -1580,16 +1580,20 @@ export default function GameDetailPage() {
                                             const isLowerTier = edition.originalPrice < game.originalPrice;
                                             const hasContents = edition.editionContents?.length > 0;
 
+                                            const EditionWrapper = isCurrent ? 'div' : Link;
+                                            const editionProps = isCurrent
+                                                ? { 'aria-current': 'page' }
+                                                : { to: `/games/${edition.id}`, replace: true, state: location.state };
+
                                             return (
-                                                <button
+                                                <EditionWrapper
                                                     key={edition.id}
-                                                    onClick={() => navigate(`/games/${edition.id}`, { replace: true, state: location.state })}
+                                                    {...editionProps}
                                                     className={`w-full flex flex-col p-4 rounded-xl border transition-all text-left ${
                                                         isCurrent
                                                             ? 'bg-ps-blue/15 border-ps-blue ring-2 ring-ps-blue/40 shadow-sm cursor-default'
                                                             : 'bg-base/80 border-divider hover:border-divider-strong hover:bg-surface-hover active:scale-[0.99] cursor-pointer'
                                                     }`}
-                                                    disabled={isCurrent}
                                                 >
                                                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 w-full">
                                                         <div className="flex-1 min-w-0">
@@ -1666,7 +1670,7 @@ export default function GameDetailPage() {
                                                             ))}
                                                         </div>
                                                     )}
-                                                </button>
+                                                </EditionWrapper>
                                             );
                                         })}
                                     </div>

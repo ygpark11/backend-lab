@@ -22,6 +22,9 @@ const ServiceIntro = () => (
             <Link to="/guide" className="shrink-0 flex items-center gap-0.5 px-1 text-xs font-bold text-ps-blue hover:underline">
                 판단 기준 <ChevronRight className="w-3 h-3" aria-hidden="true" />
             </Link>
+            <Link to="/notes" className="shrink-0 flex items-center gap-0.5 px-1 text-xs font-bold text-secondary hover:text-ps-blue hover:underline">
+                시그널 노트 <ChevronRight className="w-3 h-3" aria-hidden="true" />
+            </Link>
         </div>
     </section>
 );

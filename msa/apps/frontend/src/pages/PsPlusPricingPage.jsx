@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
     ShieldCheck,
     Gamepad2,
@@ -16,9 +17,10 @@ import {
     Triangle,
     Circle,
     Square,
-    TrendingUp
+    TrendingUp,
+    BookOpen,
+    HelpCircle
 } from 'lucide-react';
-import { useTransitionNavigate } from '../hooks/useTransitionNavigate';
 import client from '../api/client';
 import SEO from '../components/common/SEO';
 import toast from 'react-hot-toast';
@@ -64,8 +66,26 @@ const formatSaleEndDate = (dateStr) => {
     }
 };
 
+const PS_PLUS_FAQS = [
+    {
+        q: '에센셜, 스페셜, 프리미엄 중 어떤 요금제가 가장 가성비가 좋나요?',
+        a: '온라인 멀티플레이와 매달 3편 안팎의 월간 게임만 챙기면 충분하다면 에센셜이 가장 경제적입니다. PS5를 새로 구매했거나 놓친 퍼스트파티·인기 타이틀을 몰아서 플레이하고 싶다면 수백 편의 게임 카탈로그가 열리는 스페셜이 실질적인 가성비가 가장 높습니다. 프리미엄은 PS1~PS3 클래식 카탈로그, 신작 체험판, 클라우드 스트리밍을 적극적으로 활용할 때 선택하는 것이 유리합니다.',
+    },
+    {
+        q: '1개월, 3개월, 12개월 중 어느 기간으로 결제하는 게 유리한가요?',
+        a: '장기 이용을 전제로 한다면 12개월 정기 구독이 월 환산 금액 기준으로 1개월권 대비 크게 저렴합니다. 반대로 스페셜 게임 카탈로그에서 특정 게임 1~2편만 집중해서 클리어할 목적이라면 1개월 또는 3개월 단기 구독으로 비용을 줄이는 전략이 효과적입니다.',
+    },
+    {
+        q: 'PS Plus 구독권 할인은 보통 언제 진행되나요?',
+        a: '한국 PlayStation Store 기준으로 구독권 할인은 연중 상시 진행되지 않고 Days of Play(5~6월), 블랙 프라이데이(11월), 설·연말 프로모션 등 대형 시즌 행사에 맞춰 제한적으로 열리는 패턴을 보입니다. 각 요금제 카드 하단의 역대 가격 변동 추이에서 과거 할인 이력을 직접 확인할 수 있습니다.',
+    },
+    {
+        q: '기존 구독 중에도 상위 티어로 업그레이드할 수 있나요?',
+        a: '가능합니다. 에센셜에서 스페셜이나 프리미엄으로 올릴 때는 남은 구독 기간에 대한 차액만 일할 계산되어 결제됩니다. 할인 시즌에 업그레이드 프로모션이 함께 열리는 경우도 있어, 장기 구독자는 시즌 할인 시점을 노려 티어를 올리면 부담을 줄일 수 있습니다.',
+    },
+];
+
 const PsPlusPricingPage = () => {
-    const navigate = useTransitionNavigate();
     const [loading, setLoading] = useState(true);
     const [pricingData, setPricingData] = useState(null);
     const [selectedDuration, setSelectedDuration] = useState('price12Month');
@@ -118,8 +138,8 @@ const PsPlusPricingPage = () => {
     return (
         <div className="min-h-screen bg-base text-primary pt-20 sm:pt-24 pb-12 sm:pb-16 px-4 sm:px-6 lg:px-8 font-sans relative overflow-x-hidden transition-colors duration-500 select-none flex flex-col justify-between">
             <SEO
-                title="PS Plus 요금제 비교"
-                description="PlayStation Plus 에센셜, 스페셜, 프리미엄 구독권 실시간 가격 비교 및 역대 최저가 추이"
+                title="PS Plus 요금제 비교 및 구독권 할인 가격"
+                description="PlayStation Plus 에센셜, 스페셜, 프리미엄 1개월·3개월·12개월 실시간 요금 비교, 역대 가격 변동 추이, 티어별 혜택 차이와 선택 가이드를 확인하세요."
                 url="https://ps-signal.com/ps-plus"
             />
 
@@ -242,8 +262,8 @@ const PsPlusPricingPage = () => {
                             icon={ShieldCheck}
                             durationMonths={currentDurationObj.months}
                             durationLabel={currentDurationObj.label}
-                            onMonthlyGamesClick={() => navigate('/monthly-games')}
-                            onExclusiveClick={() => navigate('/games?isPlusExclusive=true')}
+                            monthlyGamesTo="/monthly-games"
+                            exclusiveTo="/games?isPlusExclusive=true"
                             onOpenChart={() => openChartModal('ESSENTIAL', '에센셜 (Essential)')}
                         />
 
@@ -262,9 +282,9 @@ const PsPlusPricingPage = () => {
                             icon={Gamepad2}
                             durationMonths={currentDurationObj.months}
                             durationLabel={currentDurationObj.label}
-                            onCatalogClick={() => navigate('/games?inCatalog=true')}
-                            onMonthlyGamesClick={() => navigate('/monthly-games')}
-                            onExclusiveClick={() => navigate('/games?isPlusExclusive=true')}
+                            catalogTo="/games?inCatalog=true"
+                            monthlyGamesTo="/monthly-games"
+                            exclusiveTo="/games?isPlusExclusive=true"
                             onOpenChart={() => openChartModal('SPECIAL', '스페셜 (Special)')}
                         />
 
@@ -282,13 +302,70 @@ const PsPlusPricingPage = () => {
                             icon={Sparkles}
                             durationMonths={currentDurationObj.months}
                             durationLabel={currentDurationObj.label}
-                            onCatalogClick={() => navigate('/games?inCatalog=true')}
-                            onMonthlyGamesClick={() => navigate('/monthly-games')}
-                            onExclusiveClick={() => navigate('/games?isPlusExclusive=true')}
+                            catalogTo="/games?inCatalog=true"
+                            monthlyGamesTo="/monthly-games"
+                            exclusiveTo="/games?isPlusExclusive=true"
                             onOpenChart={() => openChartModal(premiumTierKey, '프리미엄 (Premium)')}
                         />
                     </div>
                 )}
+
+                {/* 티어 선택 실전 가이드 & 자주 묻는 질문 */}
+                <section className="mt-6 sm:mt-10 space-y-6 select-text break-keep">
+                    <div className="rounded-3xl bg-surface/90 border border-divider p-6 sm:p-8 space-y-5">
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                            <div>
+                                <p className="text-xs font-bold tracking-wider uppercase text-muted">PS Plus Selection Guide</p>
+                                <h2 className="mt-1 text-xl sm:text-2xl font-black text-primary">
+                                    플레이 스타일별 요금제 선택 기준
+                                </h2>
+                            </div>
+                            <Link
+                                to="/notes"
+                                className="inline-flex items-center gap-1.5 text-xs font-bold text-ps-blue hover:underline shrink-0"
+                            >
+                                <BookOpen className="w-4 h-4" aria-hidden="true" />
+                                시그널 노트에서 상세 분석 보기
+                            </Link>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm leading-6 text-secondary">
+                            <article className="p-4 rounded-2xl bg-base border border-divider space-y-2">
+                                <h3 className="font-black text-primary">에센셜이 맞는 경우</h3>
+                                <p>
+                                    구매해 둔 게임을 꾸준히 즐기며 온라인 멀티플레이와 클라우드 세이브 백업, PS Plus 독점 추가 할인, 매달 배포되는 월간 게임 수령만 필요한 유저에게 적합합니다.
+                                </p>
+                            </article>
+                            <article className="p-4 rounded-2xl bg-base border border-divider space-y-2">
+                                <h3 className="font-black text-primary">스페셜이 맞는 경우</h3>
+                                <p>
+                                    대형 AAA 타이틀과 인디 명작을 따로 구매하지 않고 구독 라이브러리로 폭넓게 즐기고 싶은 유저에게 가장 균형 잡힌 티어입니다. 카탈로그 게임 2~3편만 클리어해도 연간 구독료를 상회합니다.
+                                </p>
+                            </article>
+                            <article className="p-4 rounded-2xl bg-base border border-divider space-y-2">
+                                <h3 className="font-black text-primary">프리미엄이 맞는 경우</h3>
+                                <p>
+                                    스페셜의 모든 혜택에 더해 PS1~PS3 클래식 카탈로그, 구매 전 미리 플레이해 볼 수 있는 게임 체험판, 다운로드 없이 즐기는 클라우드 스트리밍 기능까지 모두 활용하려는 유저에게 권장합니다.
+                                </p>
+                            </article>
+                        </div>
+                    </div>
+
+                    <div className="rounded-3xl bg-surface/90 border border-divider p-6 sm:p-8 space-y-5">
+                        <h2 className="flex items-center gap-2 text-lg sm:text-xl font-black text-primary">
+                            <HelpCircle className="w-5 h-5 text-ps-blue shrink-0" aria-hidden="true" />
+                            자주 묻는 질문
+                        </h2>
+                        <dl className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {PS_PLUS_FAQS.map(({ q, a }) => (
+                                <div key={q} className="p-4 rounded-2xl bg-base border border-divider space-y-2">
+                                    <dt className="text-sm font-black text-primary">{q}</dt>
+                                    <dd className="text-xs sm:text-sm leading-6 text-secondary">{a}</dd>
+                                </div>
+                            ))}
+                        </dl>
+                    </div>
+                </section>
             </div>
 
             {/* 📊 역대 가격 추이 모달 */}
@@ -339,9 +416,9 @@ const GoldenPricingCard = ({
     icon: Icon,
     durationMonths,
     durationLabel,
-    onCatalogClick,
-    onMonthlyGamesClick,
-    onExclusiveClick,
+    catalogTo,
+    monthlyGamesTo,
+    exclusiveTo,
     onOpenChart
 }) => {
     const themeStyles = {
@@ -481,46 +558,46 @@ const GoldenPricingCard = ({
                     ))}
                 </ul>
 
-                {/* 4. 정교한 3-Tier 버튼 그룹 */}
+                {/* 4. 정교한 3-Tier 링크 그룹 */}
                 <div className="mt-auto flex flex-col gap-2.5 pt-3 border-t border-divider">
-                    {onCatalogClick ? (
-                        <button
-                            onClick={onCatalogClick}
+                    {catalogTo ? (
+                        <Link
+                            to={catalogTo}
                             className={`w-full py-3 sm:py-3.5 rounded-xl sm:rounded-2xl font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98] ${style.btnPrimary}`}
                         >
                             <span>게임 카탈로그 둘러보기</span>
                             <ArrowRight className="w-4 h-4" />
-                        </button>
+                        </Link>
                     ) : (
-                        <button
-                            onClick={onMonthlyGamesClick}
+                        <Link
+                            to={monthlyGamesTo}
                             className={`w-full py-3 sm:py-3.5 rounded-xl sm:rounded-2xl font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98] ${style.btnPrimary}`}
                         >
                             <CalendarDays className="w-4 h-4" />
                             <span>이번 달 월간 게임 보기</span>
-                        </button>
+                        </Link>
                     )}
 
                     <div className="grid grid-cols-2 gap-2">
-                        {onMonthlyGamesClick && onCatalogClick && (
-                            <button
-                                onClick={onMonthlyGamesClick}
+                        {monthlyGamesTo && catalogTo && (
+                            <Link
+                                to={monthlyGamesTo}
                                 className="py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 border border-ps-blue/30 bg-ps-blue/5 text-ps-blue hover:bg-ps-blue/10"
                             >
                                 <CalendarDays className="w-3.5 h-3.5" />
                                 <span>월간 게임</span>
-                            </button>
+                            </Link>
                         )}
-                        {onExclusiveClick && (
-                            <button
-                                onClick={onExclusiveClick}
+                        {exclusiveTo && (
+                            <Link
+                                to={exclusiveTo}
                                 className={`py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 border border-yellow-500/30 bg-yellow-500/5 text-yellow-600 dark:text-yellow-400 hover:bg-yellow-500/10 ${
-                                    !onCatalogClick ? 'col-span-2' : ''
+                                    !catalogTo ? 'col-span-2' : ''
                                 }`}
                             >
                                 <Plus className="w-3.5 h-3.5 stroke-[3]" />
                                 <span>PLUS 할인</span>
-                            </button>
+                            </Link>
                         )}
                     </div>
 

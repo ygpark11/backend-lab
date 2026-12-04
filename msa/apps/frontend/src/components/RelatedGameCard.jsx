@@ -1,13 +1,11 @@
 import React from 'react';
-import {useLocation} from 'react-router-dom';
+import {Link, useLocation} from 'react-router-dom';
 import { buildDetailPreview } from '../utils/detailPreview';
-import {useTransitionNavigate} from '../hooks/useTransitionNavigate';
 import {Circle, Sparkles, Square, Timer, Triangle, X} from 'lucide-react';
 import { getSaleDeadline } from '../utils/saleDeadline';
 import PSGameImage from "./common/PSGameImage.jsx";
 
 export default function RelatedGameCard({ game }) {
-    const navigate = useTransitionNavigate();
     const location = useLocation();
 
     const isPlatinum = game.displayScore >= 85 && game.discountRate >= 50;
@@ -29,11 +27,7 @@ export default function RelatedGameCard({ game }) {
         }
     };
 
-    const handleClick = () => {
-        navigate(`/games/${game.id}`, {
-            replace: true,
-            state: { ...(location.state || { background: location }), preview: buildDetailPreview(game) }
-        });
+    const handleScrollTop = () => {
         const modalContent = document.querySelector('.overflow-y-auto');
         if (modalContent) {
             modalContent.scrollTo({ top: 0, behavior: 'smooth' });
@@ -43,9 +37,12 @@ export default function RelatedGameCard({ game }) {
     };
 
     return (
-        <div
-            onClick={handleClick}
-            className={`relative group bg-surface rounded-xl overflow-hidden shadow-md border cursor-pointer hover:-translate-y-1 transition-all duration-300
+        <Link
+            to={`/games/${game.id}`}
+            replace
+            state={{ ...(location.state || { background: location }), preview: buildDetailPreview(game) }}
+            onClick={handleScrollTop}
+            className={`relative group flex flex-col bg-surface rounded-xl overflow-hidden shadow-md border cursor-pointer hover:-translate-y-1 transition-all duration-300
                 ${isPlatinum ? 'border-yellow-400/40 shadow-yellow-500/10' : 'border-divider hover:border-ps-blue/50'}
             `}
         >
@@ -92,6 +89,6 @@ export default function RelatedGameCard({ game }) {
                     )}
                 </div>
             </div>
-        </div>
+        </Link>
     );
 }

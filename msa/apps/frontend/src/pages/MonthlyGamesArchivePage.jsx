@@ -13,8 +13,7 @@ import {
     Sparkles,
     RefreshCw
 } from 'lucide-react';
-import { useTransitionNavigate } from '../hooks/useTransitionNavigate';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import client from '../api/client';
 import HelpModal from '../components/common/HelpModal';
 import PSGameImage from '../components/common/PSGameImage';
@@ -37,16 +36,9 @@ const PS_SHAPES = [
 
 // --- 서브 컴포넌트 1: 홀로그래픽 캡슐 카드 ---
 const GameCard = ({ game, isLatestMonth, benefitType }) => {
-    const navigate = useTransitionNavigate();
     const location = useLocation();
     const isGhost = !game.gameId;
     const isEssential = benefitType === 'ESSENTIAL';
-
-    const handleClick = () => {
-        if (!isGhost) {
-            navigate(`/games/${game.gameId}`, { state: { background: location } });
-        }
-    };
 
     // 미수집(isGhost) 카드: 실제 썸네일/타이틀 노출 + 추적 대기 상태 안내
     if (isGhost) {
@@ -105,8 +97,9 @@ const GameCard = ({ game, isLatestMonth, benefitType }) => {
     }
 
     return (
-        <article
-            onClick={handleClick}
+        <Link
+            to={`/games/${game.gameId}`}
+            state={{ background: location }}
             className={`
                 group/card relative overflow-hidden rounded-2xl bg-surface/80 backdrop-blur-xl border flex flex-col justify-between p-3.5 sm:p-4 cursor-pointer
                 transition-all duration-300
@@ -157,7 +150,7 @@ const GameCard = ({ game, isLatestMonth, benefitType }) => {
                     <ChevronRight className="w-3.5 h-3.5 group-hover/card:translate-x-0.5 transition-transform" />
                 </div>
             </div>
-        </article>
+        </Link>
     );
 };
 
@@ -490,6 +483,41 @@ const MonthlyGamesArchivePage = () => {
                             </div>
                         )}
                     </div>
+
+                    {/* 월간 게임 vs 게임 카탈로그 이용 가이드 */}
+                    <section className="mt-6 rounded-3xl bg-surface/90 border border-divider p-6 sm:p-8 space-y-5 break-keep">
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                            <div>
+                                <p className="text-xs font-bold tracking-wider uppercase text-muted">PS Plus Archive Guide</p>
+                                <h2 className="mt-1 text-lg sm:text-xl font-black text-primary">
+                                    월간 게임과 게임 카탈로그, 무엇이 다른가요?
+                                </h2>
+                            </div>
+                            <Link to="/ps-plus" className="text-xs font-bold text-ps-blue hover:underline shrink-0">
+                                요금제별 실시간 가격 비교
+                            </Link>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm leading-6 text-secondary">
+                            <article className="p-4 rounded-2xl bg-base border border-divider space-y-2">
+                                <h3 className="font-black text-primary">에센셜 월간 게임 (매월 첫째 주 화요일)</h3>
+                                <p>
+                                    에센셜 이상 모든 구독자가 배포 기간 안에 라이브러리에 추가해 두면, 구독을 유지하는 동안 기간 제한 없이 플레이할 수 있습니다. 배포 기간을 놓치면 소급 수령할 수 없으므로 매달 초 라이브러리 등록을 권장합니다.
+                                </p>
+                            </article>
+                            <article className="p-4 rounded-2xl bg-base border border-divider space-y-2">
+                                <h3 className="font-black text-primary">스페셜·프리미엄 게임 카탈로그 (매월 중순)</h3>
+                                <p>
+                                    구독 기간 중 라이브러리 전체를 자유롭게 이용할 수 있는 대신, 일부 타이틀은 일정 기간 후 카탈로그에서 내려갈 수 있습니다. 구매를 고민 중인 타이틀이 카탈로그에 들어와 있다면 할인 구매 전 먼저 체험해 보는 것이 유리합니다.
+                                </p>
+                            </article>
+                        </div>
+
+                        <p className="text-xs text-muted leading-relaxed">
+                            과거 월간 게임으로 이미 배포되었던 타이틀인지 확인하면 중복 구매를 피할 수 있습니다. 더 자세한 구독 전략은{' '}
+                            <Link to="/notes" className="font-bold text-ps-blue underline underline-offset-2">시그널 노트</Link>에서 확인해 보세요.
+                        </p>
+                    </section>
                 </div>
             </div>
 

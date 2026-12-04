@@ -4,7 +4,7 @@ import { upsertWishlist, removeWishlist } from '../api/wishlistApi';
 import toast from 'react-hot-toast';
 import SkeletonCard from '../components/SkeletonCard';
 import {differenceInCalendarDays, parseISO} from 'date-fns';
-import {useLocation, useSearchParams} from 'react-router-dom';
+import {Link, useLocation, useSearchParams} from 'react-router-dom';
 import {useTransitionNavigate} from '../hooks/useTransitionNavigate';
 import {
     Activity,
@@ -1030,7 +1030,7 @@ const GameListPage = () => {
     
     return (
         <div className="min-h-screen text-primary relative">
-            <SEO title="게임 목록" description="PS Store 게임 가격을 매일 추적해 역대 최저가와 비교하고, 지금 사도 되는지 가격 신호등으로 알려드립니다." url="https://ps-signal.com/games" />
+            <SEO title="플레이스테이션 게임 최저가 목록" description="PS Store 게임 가격을 매일 추적해 역대 최저가와 비교하고, 지금 사도 되는지 가격 신호등으로 알려드립니다." url="https://ps-signal.com/" />
 
             {/* 오로라 배경 앰비언트 */}
             <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-base">
@@ -1583,10 +1583,9 @@ const GameListPage = () => {
                             const currentPrice = game.currentPrice || game.price;
 
                             return (
-                                <div
+                                <article
                                     key={game.id}
                                     ref={isLastElement ? lastGameElementRef : null}
-                                    onClick={() => navigate(`/games/${game.id}`, { state: { background: location, preview: buildDetailPreview(game) } })}
                                     className={`group relative flex flex-col rounded-2xl overflow-hidden bg-glass backdrop-blur-xl border transition-all duration-300 ease-out cursor-pointer hover:-translate-y-1.5 hover:shadow-2xl transform-gpu ${
                                         game.priceVerdict === 'BUY_NOW'
                                             ? 'border-green-500/40 hover:shadow-[0_12px_30px_rgba(34,197,94,0.2)]'
@@ -1687,9 +1686,15 @@ const GameListPage = () => {
                                                 )}
                                             </div>
 
-                                            {/* 타이틀 */}
+                                            {/* 타이틀 (전체 카드 영역을 덮는 크롤링 가능 링크) */}
                                             <h3 className="text-xs sm:text-sm font-black text-primary leading-snug line-clamp-2 mb-2 group-hover:text-ps-blue transition-colors break-keep">
-                                                {cleanTitle(game.name)}
+                                                <Link
+                                                    to={`/games/${game.id}`}
+                                                    state={{ background: location, preview: buildDetailPreview(game) }}
+                                                    className="after:content-[''] after:absolute after:inset-0 after:z-10"
+                                                >
+                                                    {cleanTitle(game.name)}
+                                                </Link>
                                             </h3>
                                         </div>
 
@@ -1725,7 +1730,7 @@ const GameListPage = () => {
                                             </div>
                                         </div>
                                     </div>
-                                </div>
+                                </article>
                             );
                         }) : (
                             !loading && (

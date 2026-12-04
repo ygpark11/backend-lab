@@ -1,11 +1,13 @@
 User-agent: *
 Allow: /
 Allow: /games
+Allow: /notes
 Allow: /ps-plus
 Allow: /monthly-games
 Allow: /discover
 Allow: /curation
 Allow: /insights
+Allow: /about
 Allow: /privacy
 Allow: /terms
 Allow: /guide

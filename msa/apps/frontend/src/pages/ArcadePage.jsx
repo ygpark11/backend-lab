@@ -23,6 +23,7 @@ import SichuanGame from '../components/arcade/SichuanGame';
 import QuickReflexGame from '../components/arcade/QuickReflexGame';
 import NeonRunGame from '../components/arcade/NeonRunGame';
 import LeaderboardModal from '../components/arcade/LeaderboardModal';
+import SEO from '../components/common/SEO';
 import { useAuth } from '../contexts/AuthContext';
 import { arcadeApi } from '../api/arcadeApi';
 
@@ -179,6 +180,11 @@ const ArcadePage = () => {
     // 메인 아케이드 허브 (게임 선택 라운지)
     return (
         <div className="relative min-h-[calc(100dvh-4rem)] mt-16 bg-base text-primary px-4 py-6 sm:py-10 flex flex-col items-center justify-start select-none overflow-x-hidden">
+            <SEO
+                title="PS 아케이드 라운지"
+                description="PS 플라이트, 사천성, 퀵 리액션, 네온 런 등 PlayStation 감성 미니게임과 글로벌 명예의 전당 리더보드"
+                url="https://ps-signal.com/arcade"
+            />
             {/* PlayStation 상징 배경 애니메이션 심볼 */}
             <div className="absolute top-12 left-10 pointer-events-none opacity-[0.03] dark:opacity-[0.04] text-primary rotate-12">
                 <Triangle className="w-56 h-56 stroke-[1.5px]" />
