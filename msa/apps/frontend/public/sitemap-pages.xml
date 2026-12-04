@@ -22,20 +22,6 @@
     </url>
 
     <url>
-        <loc>https://ps-signal.com/notes/edition-price-inversion-guide</loc>
-        <lastmod>2026-12-04</lastmod>
-        <changefreq>monthly</changefreq>
-        <priority>0.8</priority>
-    </url>
-
-    <url>
-        <loc>https://ps-signal.com/notes/ps-plus-tier-choice-and-discount-guide</loc>
-        <lastmod>2026-12-04</lastmod>
-        <changefreq>monthly</changefreq>
-        <priority>0.8</priority>
-    </url>
-
-    <url>
         <loc>https://ps-signal.com/notes/ff7-rebirth-deluxe-buy-or-wait</loc>
         <lastmod>2026-12-04</lastmod>
         <changefreq>weekly</changefreq>
@@ -46,6 +32,20 @@
         <loc>https://ps-signal.com/notes/astro-bot-defense-tier-analysis</loc>
         <lastmod>2026-12-04</lastmod>
         <changefreq>weekly</changefreq>
+        <priority>0.8</priority>
+    </url>
+
+    <url>
+        <loc>https://ps-signal.com/notes/edition-price-inversion-guide</loc>
+        <lastmod>2026-12-04</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+
+    <url>
+        <loc>https://ps-signal.com/notes/ps-plus-tier-choice-and-discount-guide</loc>
+        <lastmod>2026-12-04</lastmod>
+        <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
 

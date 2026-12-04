@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "notes:data": "node scripts/fetch-note-data.mjs",
+    "notes:sync": "node scripts/sync-notes-sitemap.mjs"
   },
   "dependencies": {
     "@sentry/react": "^10.40.0",
