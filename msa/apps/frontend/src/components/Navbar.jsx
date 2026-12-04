@@ -362,9 +362,9 @@ const Navbar = () => {
                 className={`fixed top-0 w-full z-50 bg-glass backdrop-blur-md border-b border-divider transition-transform duration-300 ease-in-out ${isNavVisible ? 'translate-y-0' : '-translate-y-full'}`}
                 style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
             >
-            <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between">
+            <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
 
-                <div className="flex items-center gap-2 md:gap-3 lg:gap-4 min-w-0">
+                <div className="flex items-center gap-2 md:gap-3 min-w-0">
                     {/* 로고 */}
                     <Link
                         to="/"
@@ -372,43 +372,43 @@ const Navbar = () => {
                         className="flex items-center gap-1.5 sm:gap-2 cursor-pointer group shrink-0 whitespace-nowrap"
                     >
                         <div className="bg-ps-blue p-1.5 rounded-lg transition-transform duration-300 md:group-hover:rotate-12 active:scale-95 active:rotate-12 shadow-[0_0_10px_rgba(0,112,209,0.5)]">
-                            <Gamepad2 className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white" />
+                            <Gamepad2 className="w-4 h-4 sm:w-5 sm:h-5 md:w-5 md:h-5 text-white" />
                         </div>
-                        <span className="text-[15px] sm:text-lg md:text-xl font-black tracking-tighter italic bg-clip-text text-transparent bg-gradient-to-r from-primary to-secondary">
+                        <span className="text-[15px] sm:text-lg font-black tracking-tighter italic bg-clip-text text-transparent bg-gradient-to-r from-primary to-secondary">
                                 PS <span className="text-ps-blue">Tracker</span>
                             </span>
                     </Link>
 
-                    {/* 데스크톱 메뉴 */}
-                    <div className="hidden xl:flex items-center gap-0.5 2xl:gap-1.5 shrink-0">
-                        <Link to="/games" onClick={scrollToTop} className={`whitespace-nowrap shrink-0 px-2 2xl:px-2.5 py-1.5 rounded-lg font-bold text-[13px] 2xl:text-sm transition-colors flex items-center gap-1.5 ${location.pathname === '/games' || location.pathname === '/' ? 'text-primary bg-surface-hover border border-divider shadow-sm' : 'text-secondary hover:text-primary hover:bg-surface-hover'}`}>
-                            <Gamepad2 className="w-4 h-4 shrink-0" /> 게임 목록
+                    {/* 데스크톱 메뉴 (max-w-7xl 1280px 내 6개 메뉴 + 우측 유틸리티 여유 폭 확보) */}
+                    <div className="hidden xl:flex items-center gap-0.5 shrink-0">
+                        <Link to="/games" onClick={scrollToTop} className={`whitespace-nowrap shrink-0 px-2 py-1.5 rounded-lg font-bold text-[13px] transition-colors flex items-center gap-1 ${location.pathname === '/games' || location.pathname === '/' ? 'text-primary bg-surface-hover border border-divider shadow-sm' : 'text-secondary hover:text-primary hover:bg-surface-hover'}`}>
+                            <Gamepad2 className="w-3.5 h-3.5 shrink-0" /> 게임 목록
                         </Link>
-                        <Link to="/curation" onClick={scrollToTop} className={`whitespace-nowrap shrink-0 px-2 2xl:px-2.5 py-1.5 rounded-lg font-bold text-[13px] 2xl:text-sm transition-colors flex items-center gap-1.5 ${location.pathname.includes('/curation') ? 'text-amber-700 dark:text-amber-400 bg-amber-500/10 shadow-[0_0_10px_rgba(245,158,11,0.2)]' : 'text-secondary hover:text-primary hover:bg-surface-hover'}`}>
-                            <Flame className="w-4 h-4 shrink-0" /> 큐레이션
+                        <Link to="/curation" onClick={scrollToTop} className={`whitespace-nowrap shrink-0 px-2 py-1.5 rounded-lg font-bold text-[13px] transition-colors flex items-center gap-1 ${location.pathname.includes('/curation') ? 'text-amber-700 dark:text-amber-400 bg-amber-500/10 shadow-[0_0_10px_rgba(245,158,11,0.2)]' : 'text-secondary hover:text-primary hover:bg-surface-hover'}`}>
+                            <Flame className="w-3.5 h-3.5 shrink-0" /> 큐레이션
                         </Link>
-                        <Link to="/notes" onClick={scrollToTop} className={`whitespace-nowrap shrink-0 px-2 2xl:px-2.5 py-1.5 rounded-lg font-bold text-[13px] 2xl:text-sm transition-colors flex items-center gap-1.5 ${location.pathname.startsWith('/notes') ? 'text-ps-blue bg-ps-blue/10 border border-ps-blue/25 shadow-sm' : 'text-secondary hover:text-primary hover:bg-surface-hover'}`}>
-                            <BookOpen className="w-4 h-4 shrink-0" /> 시그널 노트
+                        <Link to="/notes" onClick={scrollToTop} className={`whitespace-nowrap shrink-0 px-2 py-1.5 rounded-lg font-bold text-[13px] transition-colors flex items-center gap-1 ${location.pathname.startsWith('/notes') ? 'text-ps-blue bg-ps-blue/10 border border-ps-blue/25 shadow-sm' : 'text-secondary hover:text-primary hover:bg-surface-hover'}`}>
+                            <BookOpen className="w-3.5 h-3.5 shrink-0" /> 시그널 노트
                         </Link>
-                        <Link to="/discover" onClick={scrollToTop} className={`whitespace-nowrap shrink-0 px-2 2xl:px-2.5 py-1.5 rounded-lg font-bold text-[13px] 2xl:text-sm transition-colors flex items-center gap-1.5 ${location.pathname.includes('/discover') ? 'text-blue-700 dark:text-blue-500 bg-blue-500/10 shadow-[0_0_10px_rgba(59,130,246,0.2)]' : 'text-secondary hover:text-primary hover:bg-surface-hover'}`}>
-                            <Sparkles className="w-4 h-4 shrink-0" /> 신작 수집소
+                        <Link to="/discover" onClick={scrollToTop} className={`whitespace-nowrap shrink-0 px-2 py-1.5 rounded-lg font-bold text-[13px] transition-colors flex items-center gap-1 ${location.pathname.includes('/discover') ? 'text-blue-700 dark:text-blue-500 bg-blue-500/10 shadow-[0_0_10px_rgba(59,130,246,0.2)]' : 'text-secondary hover:text-primary hover:bg-surface-hover'}`}>
+                            <Sparkles className="w-3.5 h-3.5 shrink-0" /> 신작 수집소
                         </Link>
-                        <Link to="/insights" onClick={scrollToTop} className={`whitespace-nowrap shrink-0 px-2 2xl:px-2.5 py-1.5 rounded-lg font-bold text-[13px] 2xl:text-sm transition-colors flex items-center gap-1.5 ${location.pathname.includes('/insights') ? 'text-purple-700 dark:text-purple-500 bg-purple-500/10 shadow-[0_0_10px_rgba(168,85,247,0.2)]' : 'text-secondary hover:text-primary hover:bg-surface-hover'}`}>
-                            <Activity className="w-4 h-4 shrink-0" /> 통계 인사이트
+                        <Link to="/insights" onClick={scrollToTop} className={`whitespace-nowrap shrink-0 px-2 py-1.5 rounded-lg font-bold text-[13px] transition-colors flex items-center gap-1 ${location.pathname.includes('/insights') ? 'text-purple-700 dark:text-purple-500 bg-purple-500/10 shadow-[0_0_10px_rgba(168,85,247,0.2)]' : 'text-secondary hover:text-primary hover:bg-surface-hover'}`}>
+                            <Activity className="w-3.5 h-3.5 shrink-0" /> 통계 인사이트
                         </Link>
-                        <Link to="/arcade" onClick={scrollToTop} className={`whitespace-nowrap shrink-0 px-2 2xl:px-2.5 py-1.5 rounded-lg font-bold text-[13px] 2xl:text-sm transition-colors flex items-center gap-1.5 ${location.pathname.includes('/arcade') ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 shadow-[0_0_10px_rgba(16,185,129,0.2)]' : 'text-secondary hover:text-primary hover:bg-surface-hover'}`}>
-                            <Trophy className="w-4 h-4 text-emerald-500 shrink-0" /> 미니게임
+                        <Link to="/arcade" onClick={scrollToTop} className={`whitespace-nowrap shrink-0 px-2 py-1.5 rounded-lg font-bold text-[13px] transition-colors flex items-center gap-1 ${location.pathname.includes('/arcade') ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 shadow-[0_0_10px_rgba(16,185,129,0.2)]' : 'text-secondary hover:text-primary hover:bg-surface-hover'}`}>
+                            <Trophy className="w-3.5 h-3.5 text-emerald-500 shrink-0" /> 미니게임
                         </Link>
                     </div>
                 </div>
 
                 {/* 우측 유틸리티 영역 */}
-                <div className="flex items-center gap-0.5 sm:gap-2 lg:gap-1 shrink-0">
+                <div className="flex items-center gap-0.5 sm:gap-1.5 xl:gap-0.5 shrink-0">
 
                     <Link
                         to="/ps-plus"
                         onClick={scrollToTop}
-                        className={`hidden xl:flex relative p-2 rounded-full transition-colors group ${
+                        className={`hidden xl:flex relative p-1.5 rounded-full transition-colors group ${
                             location.pathname.includes('/ps-plus')
                                 ? 'text-yellow-600 dark:text-yellow-500 bg-yellow-500/10'
                                 : 'text-secondary hover:text-yellow-600 dark:hover:text-yellow-500 hover:bg-yellow-500/10'
@@ -416,13 +416,13 @@ const Navbar = () => {
                         title="PS Plus 구독권 가격"
                         aria-label="PS Plus 구독권 가격"
                     >
-                        <Plus className="w-5 h-5 sm:w-6 sm:h-6 transition-transform group-active:scale-95" strokeWidth={2.5} />
+                        <Plus className="w-5 h-5 transition-transform group-active:scale-95" strokeWidth={2.5} />
                     </Link>
 
                     <Link
                         to="/monthly-games"
                         onClick={scrollToTop}
-                        className={`hidden xl:flex relative p-2 rounded-full transition-colors group ${
+                        className={`hidden xl:flex relative p-1.5 rounded-full transition-colors group ${
                             location.pathname.includes('/monthly-games')
                                 ? 'text-yellow-600 dark:text-yellow-500 bg-yellow-500/10'
                                 : 'text-secondary hover:text-yellow-600 dark:hover:text-yellow-500 hover:bg-yellow-500/10'
@@ -430,20 +430,20 @@ const Navbar = () => {
                         title="PS Plus 월간 게임 아카이브"
                         aria-label="PS Plus 월간 게임 아카이브"
                     >
-                        <CalendarDays className="w-5 h-5 sm:w-5 sm:h-5 transition-transform group-active:scale-95" />
+                        <CalendarDays className="w-5 h-5 transition-transform group-active:scale-95" />
                     </Link>
 
                     <div className="hidden xl:block w-[1px] h-4 bg-divider mx-1"></div>
 
-                    <button onClick={() => setIsLightMode(!isLightMode)} className="text-secondary hover:text-primary transition-colors p-2 rounded-full hover:bg-surface-hover" title="테마 변경">
+                    <button onClick={() => setIsLightMode(!isLightMode)} className="text-secondary hover:text-primary transition-colors p-1.5 sm:p-2 xl:p-1.5 rounded-full hover:bg-surface-hover" title="테마 변경">
                         {isLightMode ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
                     </button>
 
-                    <Link to="/terms" onClick={scrollToTop} className="hidden xl:block text-secondary hover:text-primary transition-colors p-2 rounded-full hover:bg-surface-hover" title="이용약관 및 개인정보처리방침" aria-label="이용약관 및 개인정보처리방침"><Shield className="w-5 h-5" /></Link>
-                    <button onClick={() => setIsGuideOpen(true)} aria-label="초보자 가이드" title="초보자 가이드" className="hidden xl:block text-secondary hover:text-primary transition-colors p-2 rounded-full hover:bg-surface-hover"><HelpCircle className="w-5 h-5" /></button>
+                    <Link to="/terms" onClick={scrollToTop} className="hidden xl:block text-secondary hover:text-primary transition-colors p-1.5 rounded-full hover:bg-surface-hover" title="이용약관 및 개인정보처리방침" aria-label="이용약관 및 개인정보처리방침"><Shield className="w-5 h-5" /></Link>
+                    <button onClick={() => setIsGuideOpen(true)} aria-label="초보자 가이드" title="초보자 가이드" className="hidden xl:block text-secondary hover:text-primary transition-colors p-1.5 rounded-full hover:bg-surface-hover"><HelpCircle className="w-5 h-5" /></button>
 
-                    <button onClick={() => { setIsNoticeOpen(true); setHasNewNotice(false); }} aria-label="공지사항" title="공지사항" className="relative p-2 text-secondary transition-colors group md:hover:text-blue-600 active:text-blue-600 dark:md:hover:text-blue-500 dark:active:text-blue-500 hover:bg-surface-hover rounded-full">
-                        <Megaphone className="w-5 h-5 sm:w-6 sm:h-6 transition-transform md:group-hover:scale-110 active:scale-95" />
+                    <button onClick={() => { setIsNoticeOpen(true); setHasNewNotice(false); }} aria-label="공지사항" title="공지사항" className="relative p-1.5 sm:p-2 xl:p-1.5 text-secondary transition-colors group md:hover:text-blue-600 active:text-blue-600 dark:md:hover:text-blue-500 dark:active:text-blue-500 hover:bg-surface-hover rounded-full">
+                        <Megaphone className="w-5 h-5 transition-transform md:group-hover:scale-110 active:scale-95" />
                         {hasNewNotice && (
                             <>
                                 <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-blue-600 dark:bg-blue-500 rounded-full animate-ping"></span>
@@ -456,8 +456,8 @@ const Navbar = () => {
                         <>
                         <div className="relative" ref={notiRef}>
                             {/* 벨 아이콘 + 숫자 뱃지 */}
-                            <button onClick={toggleNotification} className="relative text-secondary transition-colors p-1.5 sm:p-2 rounded-full md:hover:text-primary md:hover:bg-surface-hover active:bg-surface-hover">
-                                <Bell className="w-5 h-5 sm:w-6 sm:h-6" />
+                            <button onClick={toggleNotification} className="relative text-secondary transition-colors p-1.5 sm:p-2 xl:p-1.5 rounded-full md:hover:text-primary md:hover:bg-surface-hover active:bg-surface-hover">
+                                <Bell className="w-5 h-5" />
                                 {unreadCount > 0 && (
                                     <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] bg-red-500 text-white text-[10px] font-black rounded-full flex items-center justify-center px-1 border-2 border-base leading-none">
                                         {unreadCount > 9 ? '9+' : unreadCount}
@@ -572,8 +572,8 @@ const Navbar = () => {
                             )}
                         </div>
 
-                        <Link to="/profile" onClick={scrollToTop} className={`hidden xl:flex items-center gap-2 text-sm font-bold p-2 rounded-lg transition-colors active:scale-95 ${location.pathname.includes('/profile') ? 'text-primary bg-surface-hover border border-divider shadow-sm' : 'text-secondary hover:text-primary hover:bg-surface-hover'}`} aria-label="마이페이지">
-                            <UserCircle className="w-5 h-5 sm:w-6 sm:h-6" />
+                        <Link to="/profile" onClick={scrollToTop} className={`hidden xl:flex items-center gap-2 text-sm font-bold p-1.5 rounded-lg transition-colors active:scale-95 ${location.pathname.includes('/profile') ? 'text-primary bg-surface-hover border border-divider shadow-sm' : 'text-secondary hover:text-primary hover:bg-surface-hover'}`} aria-label="마이페이지">
+                            <UserCircle className="w-5 h-5" />
                         </Link>
 
                         {isAdmin && (
@@ -582,19 +582,19 @@ const Navbar = () => {
                                 onClick={scrollToTop}
                                 title="관리자 콘솔"
                                 aria-label="관리자 콘솔"
-                                className={`hidden xl:flex items-center gap-2 text-sm font-bold p-2 rounded-lg transition-colors active:scale-95 ${location.pathname.includes('/admin') ? 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20' : 'text-secondary hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-500/10'}`}
+                                className={`hidden xl:flex items-center gap-2 text-sm font-bold p-1.5 rounded-lg transition-colors active:scale-95 ${location.pathname.includes('/admin') ? 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20' : 'text-secondary hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-500/10'}`}
                             >
                                 <Settings className="w-5 h-5" />
                             </Link>
                         )}
 
-                        <button onClick={handleLogout} className="hidden xl:flex items-center gap-2 text-sm font-bold text-secondary p-2 rounded-lg transition-colors hover:text-red-500 hover:bg-surface-hover active:text-red-500">
-                            <LogOut className="w-5 h-5 sm:w-6 sm:h-6" />
+                        <button onClick={handleLogout} className="hidden xl:flex items-center gap-2 text-sm font-bold text-secondary p-1.5 rounded-lg transition-colors hover:text-red-500 hover:bg-surface-hover active:text-red-500" title="로그아웃" aria-label="로그아웃">
+                            <LogOut className="w-5 h-5" />
                         </button>
 
-                        <Link to="/wishlist" onClick={scrollToTop} aria-label="Wishlist" title="Wishlist" className="relative group bg-[var(--bento-pink-from)] border border-[color:var(--bento-pink-border)] hover:border-[color:var(--bento-pink-border-hover)] hover:[box-shadow:var(--bento-pink-shadow)] text-pink-600 dark:text-pink-500 p-1.5 sm:px-4 sm:py-2 md:px-5 rounded-full transition-all duration-300 flex items-center justify-center active:scale-95 ml-0.5 sm:ml-1">
-                            <Heart className="w-5 h-5 sm:w-4 sm:h-4 md:w-5 md:h-5 group-hover:fill-pink-500 transition-colors" />
-                            <span className="hidden sm:inline xl:hidden 2xl:inline font-bold sm:text-sm ml-2">Wishlist</span>
+                        <Link to="/wishlist" onClick={scrollToTop} aria-label="Wishlist" title="Wishlist" className="relative group bg-[var(--bento-pink-from)] border border-[color:var(--bento-pink-border)] hover:border-[color:var(--bento-pink-border-hover)] hover:[box-shadow:var(--bento-pink-shadow)] text-pink-600 dark:text-pink-500 p-1.5 sm:px-3.5 sm:py-1.5 xl:px-2.5 2xl:px-3.5 rounded-full transition-all duration-300 flex items-center justify-center active:scale-95 ml-0.5 sm:ml-1">
+                            <Heart className="w-5 h-5 sm:w-4 sm:h-4 group-hover:fill-pink-500 transition-colors shrink-0" />
+                            <span className="hidden sm:inline xl:hidden 2xl:inline font-bold text-[13px] ml-1.5 whitespace-nowrap">Wishlist</span>
                         </Link>
                         </>
                     ) : (
@@ -603,9 +603,9 @@ const Navbar = () => {
                             aria-label="로그인"
                             aria-hidden={isAuthenticated === null}
                             disabled={isAuthenticated === null}
-                            className={`${isAuthenticated === null ? 'invisible' : ''} relative group bg-[var(--bento-blue-from)] border border-[color:var(--bento-blue-border)] hover:border-[color:var(--bento-blue-border-hover)] hover:[box-shadow:var(--bento-blue-shadow)] text-ps-blue p-2 sm:px-4 sm:py-2 md:px-5 rounded-full transition-all duration-300 flex items-center justify-center gap-0 sm:gap-2 active:scale-95 ml-1 md:ml-2`}>
-                            <UserCircle className="w-5 h-5 transition-transform md:group-hover:scale-110" />
-                            <span className="hidden sm:inline font-bold sm:text-sm tracking-wide">로그인</span>
+                            className={`${isAuthenticated === null ? 'invisible' : ''} relative group bg-[var(--bento-blue-from)] border border-[color:var(--bento-blue-border)] hover:border-[color:var(--bento-blue-border-hover)] hover:[box-shadow:var(--bento-blue-shadow)] text-ps-blue p-2 sm:px-3.5 sm:py-1.5 rounded-full transition-all duration-300 flex items-center justify-center gap-0 sm:gap-1.5 active:scale-95 ml-1`}>
+                            <UserCircle className="w-5 h-5 transition-transform md:group-hover:scale-110 shrink-0" />
+                            <span className="hidden sm:inline font-bold text-[13px] tracking-wide whitespace-nowrap">로그인</span>
                         </button>
                     )}
 
@@ -615,76 +615,93 @@ const Navbar = () => {
                         </button>
 
                         {isMobileMenuOpen && (
-                            <div className="absolute top-full right-0 mt-3 w-56 max-h-[calc(100dvh-5.5rem)] overflow-y-auto overscroll-contain bg-base border border-divider rounded-2xl shadow-2xl animate-in fade-in zoom-in-95 duration-200 z-50 origin-top-right">
-                                {/* 모바일 핵심 서비스 영역 */}
-                                <div className="p-2 border-b border-divider bg-surface">
-                                    <Link to="/games" onClick={handleMobileNavClick} className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-bold transition-all ${location.pathname === '/games' || location.pathname === '/' ? 'bg-surface-hover border border-divider text-primary' : 'text-secondary hover:bg-surface-hover hover:text-primary'}`}>
-                                        <div className="bg-[var(--bento-blue-from)] p-1.5 rounded-lg border border-[color:var(--bento-blue-border)] shadow-sm"><Gamepad2 className="w-4 h-4 text-ps-blue" /></div> 게임 목록
-                                    </Link>
+                            <div className="fixed sm:absolute top-[calc(64px+env(safe-area-inset-top,0px)+8px)] sm:top-full left-3 right-3 sm:left-auto sm:right-0 sm:mt-3 sm:w-[360px] max-h-[calc(100dvh-5.5rem)] overflow-y-auto overscroll-contain bg-base border border-divider rounded-2xl shadow-2xl animate-in fade-in zoom-in-95 duration-200 z-50 origin-top-right">
+                                {/* 모바일 핵심 서비스 영역 (2열 그리드로 한눈에 노출, 스크롤 불필요) */}
+                                <div className="p-2.5 border-b border-divider bg-surface">
+                                    <div className="grid grid-cols-2 gap-1.5">
+                                        <Link to="/games" onClick={handleMobileNavClick} className={`flex items-center gap-2 px-2.5 py-2.5 rounded-xl text-[13px] font-bold transition-all whitespace-nowrap active:scale-95 ${location.pathname === '/games' || location.pathname === '/' ? 'bg-surface-hover border border-divider text-primary shadow-sm' : 'text-secondary hover:bg-surface-hover hover:text-primary'}`}>
+                                            <div className="bg-[var(--bento-blue-from)] p-1.5 rounded-lg border border-[color:var(--bento-blue-border)] shadow-sm shrink-0"><Gamepad2 className="w-4 h-4 text-ps-blue" /></div>
+                                            <span className="truncate">게임 목록</span>
+                                        </Link>
 
-                                    <Link to="/curation" onClick={handleMobileNavClick} className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-bold mt-1 transition-all ${location.pathname.includes('/curation') ? 'bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400' : 'text-secondary hover:bg-surface-hover hover:text-primary'}`}>
-                                        <div className="bg-amber-500/10 p-1.5 rounded-lg border border-amber-500/20 shadow-sm"><Flame className="w-4 h-4 text-amber-500" /></div> 큐레이션
-                                    </Link>
+                                        <Link to="/curation" onClick={handleMobileNavClick} className={`flex items-center gap-2 px-2.5 py-2.5 rounded-xl text-[13px] font-bold transition-all whitespace-nowrap active:scale-95 ${location.pathname.includes('/curation') ? 'bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400 shadow-sm' : 'text-secondary hover:bg-surface-hover hover:text-primary'}`}>
+                                            <div className="bg-amber-500/10 p-1.5 rounded-lg border border-amber-500/20 shadow-sm shrink-0"><Flame className="w-4 h-4 text-amber-500" /></div>
+                                            <span className="truncate">큐레이션</span>
+                                        </Link>
 
-                                    <Link to="/notes" onClick={handleMobileNavClick} className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-bold mt-1 transition-all ${location.pathname.startsWith('/notes') ? 'bg-ps-blue/10 border border-ps-blue/25 text-ps-blue' : 'text-secondary hover:bg-surface-hover hover:text-primary'}`}>
-                                        <div className="bg-[var(--bento-cyan-from)] p-1.5 rounded-lg border border-[color:var(--bento-cyan-border)] shadow-sm"><BookOpen className="w-4 h-4 text-ps-blue" /></div> 시그널 노트
-                                    </Link>
+                                        <Link to="/notes" onClick={handleMobileNavClick} className={`flex items-center gap-2 px-2.5 py-2.5 rounded-xl text-[13px] font-bold transition-all whitespace-nowrap active:scale-95 ${location.pathname.startsWith('/notes') ? 'bg-ps-blue/10 border border-ps-blue/25 text-ps-blue shadow-sm' : 'text-secondary hover:bg-surface-hover hover:text-primary'}`}>
+                                            <div className="bg-[var(--bento-cyan-from)] p-1.5 rounded-lg border border-[color:var(--bento-cyan-border)] shadow-sm shrink-0"><BookOpen className="w-4 h-4 text-ps-blue" /></div>
+                                            <span className="truncate">시그널 노트</span>
+                                        </Link>
 
-                                    <Link to="/discover" onClick={handleMobileNavClick} className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-bold mt-1 transition-all ${location.pathname.includes('/discover') ? 'bg-surface-hover border border-divider text-primary' : 'text-secondary hover:bg-surface-hover hover:text-primary'}`}>
-                                        <div className="bg-[var(--bento-purple-from)] p-1.5 rounded-lg border border-[color:var(--bento-purple-border)] shadow-sm"><Sparkles className="w-4 h-4 text-purple-500" /></div> 신작 수집소
-                                    </Link>
+                                        <Link to="/discover" onClick={handleMobileNavClick} className={`flex items-center gap-2 px-2.5 py-2.5 rounded-xl text-[13px] font-bold transition-all whitespace-nowrap active:scale-95 ${location.pathname.includes('/discover') ? 'bg-surface-hover border border-divider text-primary shadow-sm' : 'text-secondary hover:bg-surface-hover hover:text-primary'}`}>
+                                            <div className="bg-[var(--bento-purple-from)] p-1.5 rounded-lg border border-[color:var(--bento-purple-border)] shadow-sm shrink-0"><Sparkles className="w-4 h-4 text-purple-500" /></div>
+                                            <span className="truncate">신작 수집소</span>
+                                        </Link>
 
-                                    <Link to="/insights" onClick={handleMobileNavClick} className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-bold mt-1 transition-all ${location.pathname.includes('/insights') ? 'bg-surface-hover border border-divider text-primary' : 'text-secondary hover:bg-surface-hover hover:text-primary'}`}>
-                                        <div className="bg-[var(--bento-amber-from)] p-1.5 rounded-lg border border-[color:var(--bento-amber-border)] shadow-sm"><Activity className="w-4 h-4 text-amber-500" /></div> 통계 인사이트
-                                    </Link>
+                                        <Link to="/insights" onClick={handleMobileNavClick} className={`flex items-center gap-2 px-2.5 py-2.5 rounded-xl text-[13px] font-bold transition-all whitespace-nowrap active:scale-95 ${location.pathname.includes('/insights') ? 'bg-surface-hover border border-divider text-primary shadow-sm' : 'text-secondary hover:bg-surface-hover hover:text-primary'}`}>
+                                            <div className="bg-[var(--bento-amber-from)] p-1.5 rounded-lg border border-[color:var(--bento-amber-border)] shadow-sm shrink-0"><Activity className="w-4 h-4 text-amber-500" /></div>
+                                            <span className="truncate">통계 인사이트</span>
+                                        </Link>
 
-                                    <Link to="/arcade" onClick={handleMobileNavClick} className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-bold mt-1 transition-all ${location.pathname.includes('/arcade') ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400' : 'text-secondary hover:bg-surface-hover hover:text-primary'}`}>
-                                        <div className="bg-[var(--bento-emerald-from)] p-1.5 rounded-lg border border-[color:var(--bento-emerald-border)] shadow-sm"><Trophy className="w-4 h-4 text-emerald-500" /></div> 미니게임
-                                    </Link>
+                                        <Link to="/arcade" onClick={handleMobileNavClick} className={`flex items-center gap-2 px-2.5 py-2.5 rounded-xl text-[13px] font-bold transition-all whitespace-nowrap active:scale-95 ${location.pathname.includes('/arcade') ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 shadow-sm' : 'text-secondary hover:bg-surface-hover hover:text-primary'}`}>
+                                            <div className="bg-[var(--bento-emerald-from)] p-1.5 rounded-lg border border-[color:var(--bento-emerald-border)] shadow-sm shrink-0"><Trophy className="w-4 h-4 text-emerald-500" /></div>
+                                            <span className="truncate">미니게임</span>
+                                        </Link>
+                                    </div>
                                 </div>
 
-                                <div className="p-2 border-b border-divider bg-base">
-                                    <Link to="/ps-plus" onClick={handleMobileNavClick} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold transition-all ${location.pathname.includes('/ps-plus') ? 'bg-yellow-500/10 text-yellow-600 dark:text-yellow-500' : 'text-secondary hover:bg-surface-hover hover:text-primary'}`}>
-                                        <div className="bg-yellow-400 rounded p-0.5 text-black">
-                                            <Plus className="w-3.5 h-3.5" strokeWidth={4} />
-                                        </div>
-                                        PS Plus 구독권
-                                    </Link>
+                                {/* PS Plus 영역 (2열) */}
+                                <div className="p-2.5 border-b border-divider bg-base">
+                                    <div className="grid grid-cols-2 gap-1.5">
+                                        <Link to="/ps-plus" onClick={handleMobileNavClick} className={`flex items-center gap-2 px-2.5 py-2.5 rounded-xl text-[13px] font-bold transition-all whitespace-nowrap active:scale-95 ${location.pathname.includes('/ps-plus') ? 'bg-yellow-500/10 text-yellow-600 dark:text-yellow-500' : 'text-secondary hover:bg-surface-hover hover:text-primary'}`}>
+                                            <div className="bg-yellow-400 rounded p-0.5 text-black shrink-0">
+                                                <Plus className="w-3.5 h-3.5" strokeWidth={4} />
+                                            </div>
+                                            <span className="truncate">PS Plus 구독권</span>
+                                        </Link>
 
-                                    <Link to="/monthly-games" onClick={handleMobileNavClick} className={`w-full flex items-center gap-3 px-3 py-2.5 mt-1 rounded-xl text-sm font-bold transition-all ${location.pathname.includes('/monthly-games') ? 'bg-yellow-500/10 text-yellow-600 dark:text-yellow-500' : 'text-secondary hover:bg-surface-hover hover:text-primary'}`}>
-                                        <div className="bg-[var(--bento-yellow-from)] p-1.5 rounded border border-[color:var(--bento-yellow-border)] text-yellow-600 dark:text-yellow-500 shadow-sm shrink-0">
-                                            <CalendarDays className="w-3.5 h-3.5" />
-                                        </div>
-                                        월간 게임 아카이브
-                                    </Link>
+                                        <Link to="/monthly-games" onClick={handleMobileNavClick} className={`flex items-center gap-2 px-2.5 py-2.5 rounded-xl text-[13px] font-bold transition-all whitespace-nowrap active:scale-95 ${location.pathname.includes('/monthly-games') ? 'bg-yellow-500/10 text-yellow-600 dark:text-yellow-500' : 'text-secondary hover:bg-surface-hover hover:text-primary'}`}>
+                                            <div className="bg-[var(--bento-yellow-from)] p-1 rounded border border-[color:var(--bento-yellow-border)] text-yellow-600 dark:text-yellow-500 shadow-sm shrink-0">
+                                                <CalendarDays className="w-3.5 h-3.5" />
+                                            </div>
+                                            <span className="truncate">월간 게임</span>
+                                        </Link>
+                                    </div>
                                 </div>
 
-                                {/* 모바일 유틸리티 영역 */}
-                                <div className="p-2 bg-surface">
-                                    {isAuthenticated && (
-                                        <Link to="/profile" onClick={handleMobileNavClick} className={`w-full flex items-center gap-3 px-3 py-2.5 mb-1 rounded-xl text-sm font-bold transition-all ${location.pathname.includes('/profile') ? 'bg-surface-hover text-primary' : 'text-secondary hover:text-primary hover:bg-surface-hover active:bg-surface'}`}>
-                                            <UserCircle className="w-4 h-4 opacity-70" /> 마이페이지
+                                {/* 모바일 유틸리티 영역 (2열) */}
+                                <div className="p-2.5 bg-surface">
+                                    <div className="grid grid-cols-2 gap-1.5">
+                                        {isAuthenticated && (
+                                            <Link to="/profile" onClick={handleMobileNavClick} className={`flex items-center gap-2 px-2.5 py-2 rounded-xl text-[13px] font-bold transition-all whitespace-nowrap ${!isAdmin ? 'col-span-2' : ''} ${location.pathname.includes('/profile') ? 'bg-surface-hover text-primary' : 'text-secondary hover:text-primary hover:bg-surface-hover active:bg-surface'}`}>
+                                                <UserCircle className="w-4 h-4 opacity-70 shrink-0" />
+                                                <span className="truncate">마이페이지</span>
+                                            </Link>
+                                        )}
+
+                                        {isAdmin && (
+                                            <Link to="/admin" onClick={handleMobileNavClick} className={`flex items-center gap-2 px-2.5 py-2 rounded-xl text-[13px] font-bold transition-all whitespace-nowrap ${location.pathname.includes('/admin') ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400' : 'text-secondary hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-500/10'}`}>
+                                                <Settings className="w-4 h-4 opacity-70 shrink-0" />
+                                                <span className="truncate">관리자 콘솔</span>
+                                            </Link>
+                                        )}
+
+                                        <button onClick={() => { setIsGuideOpen(true); setIsMobileMenuOpen(false); }} className="flex items-center gap-2 px-2.5 py-2 rounded-xl text-[13px] text-secondary hover:text-primary hover:bg-surface-hover active:bg-surface transition-colors whitespace-nowrap">
+                                            <HelpCircle className="w-4 h-4 opacity-70 shrink-0" />
+                                            <span className="truncate">초보자 가이드</span>
+                                        </button>
+                                        <Link to="/terms" onClick={handleMobileNavClick} className="flex items-center gap-2 px-2.5 py-2 rounded-xl text-[13px] text-secondary hover:text-primary hover:bg-surface-hover active:bg-surface transition-colors whitespace-nowrap">
+                                            <Shield className="w-4 h-4 opacity-70 shrink-0" />
+                                            <span className="truncate">법적 고지</span>
                                         </Link>
-                                    )}
 
-                                    {isAdmin && (
-                                        <Link to="/admin" onClick={handleMobileNavClick} className={`w-full flex items-center gap-3 px-3 py-2.5 mb-1 rounded-xl text-sm font-bold transition-all ${location.pathname.includes('/admin') ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400' : 'text-secondary hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-500/10'}`}>
-                                            <Settings className="w-4 h-4 opacity-70" /> 관리자 콘솔
-                                        </Link>
-                                    )}
-
-                                    <button onClick={() => { setIsGuideOpen(true); setIsMobileMenuOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-secondary hover:text-primary hover:bg-surface-hover active:bg-surface transition-colors">
-                                        <HelpCircle className="w-4 h-4 opacity-70" /> 초보자 가이드
-                                    </button>
-                                    <Link to="/terms" onClick={handleMobileNavClick} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-secondary hover:text-primary hover:bg-surface-hover active:bg-surface transition-colors">
-                                        <Shield className="w-4 h-4 opacity-70" /> 법적 고지
-                                    </Link>
-
-                                    {isAuthenticated && (
-                                        <button onClick={() => { handleLogout(); setIsMobileMenuOpen(false); }} className="w-full flex items-center gap-3 px-3 py-2.5 mt-1 rounded-xl text-sm font-bold text-red-600 dark:text-red-500 border border-transparent hover:bg-[var(--bento-red-from)] hover:border-[color:var(--bento-red-border)] transition-colors">
-                                    <LogOut className="w-4 h-4 opacity-80" /> 안전하게 로그아웃
-                                </button>
-                                )}
+                                        {isAuthenticated && (
+                                            <button onClick={() => { handleLogout(); setIsMobileMenuOpen(false); }} className="col-span-2 flex items-center justify-center gap-2 px-3 py-2 mt-1 rounded-xl text-[13px] font-bold text-red-600 dark:text-red-500 bg-[var(--bento-red-from)]/40 border border-[color:var(--bento-red-border)]/50 hover:bg-[var(--bento-red-from)] transition-colors active:scale-95">
+                                                <LogOut className="w-4 h-4 opacity-80 shrink-0" /> 안전하게 로그아웃
+                                            </button>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
                         )}
