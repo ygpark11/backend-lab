@@ -94,6 +94,21 @@ class SubscriptionServiceTest {
     // ==================== 조회 응답 (TierPriceDto) 테스트 ====================
 
     @Test
+    @DisplayName("PS Plus 가격 데이터가 비어 있으면 null 대신 빈 DTO를 반환한다.")
+    void getLatestPricing_emptyTable_returnsEmptyDto() {
+        subscriptionService.refreshPsPlusPricingCache();
+        psPlusPricingRepository.deleteAll();
+        em.flush(); em.clear();
+
+        PsPlusPricingResponse response = subscriptionService.getLatestPricing();
+
+        assertThat(response).isNotNull();
+        assertThat(response.hasPricingData()).isFalse();
+        assertThat(response.isPromotionActive()).isFalse();
+        assertThat(response.pricingData()).isEmpty();
+    }
+
+    @Test
     @DisplayName("정가 == 판매가(프로모션 없음) 시 TierPriceDto에 할인 정보가 없어야 한다.")
     void getLatestPricing_noPromotion_noDiscountInDto() {
         // given: 1M/3M/12M 모두 정가 == 판매가

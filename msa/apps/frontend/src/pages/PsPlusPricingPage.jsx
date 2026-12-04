@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
     ShieldCheck,
@@ -24,8 +24,11 @@ import {
 import client from '../api/client';
 import SEO from '../components/common/SEO';
 import toast from 'react-hot-toast';
-import PriceChart from '../components/PriceChart';
 import HelpModal from '../components/common/HelpModal';
+import { lazyWithReload } from '../utils/lazyWithReload';
+
+// 차트 라이브러리(recharts)는 가격 추이 모달을 열 때만 필요하므로 첫 진입 번들에서 제외
+const PriceChart = lazyWithReload(() => import('../components/PriceChart'));
 
 // PlayStation 공식 PS Plus 혜택 계층 데이터 (공식 명칭 100% 준수)
 const TIER_BENEFITS = {
@@ -387,7 +390,9 @@ const PsPlusPricingPage = () => {
                             </button>
                         </div>
                         <div className="pt-2">
-                            <PriceChart historyData={activeChartHistory} lowestPrice={activeLowestPrice} />
+                            <Suspense fallback={<div aria-hidden="true" className="w-full h-[250px] md:h-[300px] rounded-2xl bg-surface-hover animate-pulse" />}>
+                                <PriceChart historyData={activeChartHistory} lowestPrice={activeLowestPrice} />
+                            </Suspense>
                         </div>
                     </div>
                 </div>

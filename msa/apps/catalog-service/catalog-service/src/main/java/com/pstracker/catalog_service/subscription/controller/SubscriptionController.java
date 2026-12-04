@@ -25,7 +25,7 @@ public class SubscriptionController {
     public ResponseEntity<PsPlusPricingResponse> getPsPlusPricing() {
         PsPlusPricingResponse response = subscriptionService.getLatestPricing();
 
-        if (response == null) {
+        if (response == null || !response.hasPricingData()) {
             return ResponseEntity.noContent().build();
         }
 

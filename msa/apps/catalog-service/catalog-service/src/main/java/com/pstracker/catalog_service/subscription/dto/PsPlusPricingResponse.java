@@ -14,6 +14,13 @@ public record PsPlusPricingResponse(
         Map<PsPlusTier, TierPriceDto> pricingData,
         Map<PsPlusTier, Map<String, List<PsPlusPriceHistoryDto>>> historyData
 ) {
+    public static PsPlusPricingResponse empty() {
+        return new PsPlusPricingResponse(false, 0, Map.of(), Map.of());
+    }
+
+    public boolean hasPricingData() {
+        return pricingData != null && !pricingData.isEmpty();
+    }
     public record TierPriceDto(
             Integer price1Month,
             Integer price3Month,

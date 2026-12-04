@@ -34,6 +34,9 @@ import NoticeModal from './NoticeModal';
 import {useAuth} from '../contexts/AuthContext';
 import { clearStorageOnLogout } from '../utils/logoutStorage';
 
+const NOTICE_CHECK_CACHE_KEY = 'ps_notice_check_cache';
+const NOTICE_CHECK_TTL_MS = 10 * 60 * 1000; // 10분 세션 쿨다운
+
 const Navbar = () => {
     const navigate = useTransitionNavigate();
     const location = useLocation();
@@ -147,18 +150,45 @@ const Navbar = () => {
         toggleNotificationRef.current = toggleNotification;
     });
 
-    const checkNewNotice = async () => {
-        try {
-            const res = await client.get('/api/v1/notices', { params: { page: 0, size: 1 } });
-            if (res.data.content && res.data.content.length > 0) {
-                const latestId = res.data.content[0].id;
+    useEffect(() => {
+        const applyLatestNoticeId = (latestId) => {
+            if (!latestId) return;
+            try {
                 const lastViewedId = localStorage.getItem('ps_last_notice_id');
-                if (!lastViewedId || latestId > parseInt(lastViewedId)) setHasNewNotice(true);
-            }
-        } catch (err) { console.error("공지사항 체크 실패", err); }
-    };
+                if (!lastViewedId || latestId > parseInt(lastViewedId, 10)) {
+                    setHasNewNotice(true);
+                }
+            } catch { /* 스토리지 접근 제한 환경 무시 */ }
+        };
 
-    useEffect(() => { checkNewNotice(); }, []);
+        const checkNewNotice = async () => {
+            // 같은 세션 내 10분 이내 재진입·새로고침 시 캐시된 최신 ID로 판별해 중복 호출 생략
+            try {
+                const cachedRaw = sessionStorage.getItem(NOTICE_CHECK_CACHE_KEY);
+                if (cachedRaw) {
+                    const cached = JSON.parse(cachedRaw);
+                    if (cached?.checkedAt && (Date.now() - cached.checkedAt) < NOTICE_CHECK_TTL_MS) {
+                        applyLatestNoticeId(cached.latestId);
+                        return;
+                    }
+                }
+            } catch { /* 스토리지 접근 제한·파싱 실패 시 API 조회로 폴백 */ }
+
+            try {
+                const res = await client.get('/api/v1/notices', { params: { page: 0, size: 1 } });
+                const latestId = res.data?.content?.[0]?.id ?? null;
+                try {
+                    sessionStorage.setItem(
+                        NOTICE_CHECK_CACHE_KEY,
+                        JSON.stringify({ checkedAt: Date.now(), latestId })
+                    );
+                } catch { /* 스토리지 접근 제한 환경 무시 */ }
+                applyLatestNoticeId(latestId);
+            } catch (err) { console.error("공지사항 체크 실패", err); }
+        };
+
+        checkNewNotice();
+    }, []);
 
     useEffect(() => {
         const handleScroll = () => {
@@ -187,6 +217,7 @@ const Navbar = () => {
 
             if (title.includes('[공지]')) {
                 setHasNewNotice(true);
+                try { sessionStorage.removeItem(NOTICE_CHECK_CACHE_KEY); } catch { /* 무시 */ }
                 toast.custom((t) => (
                     <div className={`${toastStyle} border-blue-600 dark:border-blue-500/50 ${t.visible ? 'animate-fadeIn' : 'animate-fadeOut'}`}
                          onClick={() => { toast.dismiss(t.id); setIsNoticeOpen(true); setHasNewNotice(false); }}>

@@ -47,7 +47,8 @@ public class GameReadService {
      * sort가 달라도 다른 캐시 항목이 되도록 pageable.sort를 키에 포함.
      */
     @Cacheable(cacheNames = GlobalCacheConfig.CURATION_CACHE,
-               key = "#condition.curationCacheKey() + '_' + #pageable.sort.toString()")
+               key = "#condition.curationCacheKey() + '_' + #pageable.sort.toString()",
+               sync = true)
     public Page<GameSearchResponse> searchGamesForCuration(GameSearchCondition condition, Pageable pageable) {
         return gameRepository.searchGames(condition, pageable);
     }
@@ -93,7 +94,7 @@ public class GameReadService {
                 });
     }
 
-    @Cacheable(value = GlobalCacheConfig.GAME_DETAIL_CACHE, key = "#gameId")
+    @Cacheable(value = GlobalCacheConfig.GAME_DETAIL_CACHE, key = "#gameId", sync = true)
     public GameDetailResponse getBaseGameDetail(Long gameId) {
         Game game = gameRepository.findByIdWithGenres(gameId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.GAME_NOT_FOUND, "게임을 찾을 수 없습니다. id=" + gameId));

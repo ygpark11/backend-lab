@@ -28,6 +28,7 @@ public class GlobalCacheConfig {
 
     public static final String TRENDING_CACHE = "trendingCache";
     public static final String TRENDING_KEY_TOP_GAMES = "'trendingTopGames'";
+    public static final String NOTICE_CACHE = "noticeCache";
 
     @Bean
     public CacheManager cacheManager(MeterRegistry meterRegistry) {
@@ -76,8 +77,17 @@ public class GlobalCacheConfig {
         CaffeineCacheMetrics.monitor(meterRegistry, trendingNative, TRENDING_CACHE);
         CaffeineCache trendingCache = new CaffeineCache(TRENDING_CACHE, trendingNative);
 
+        // 6. 공지사항 목록 캐시 (등록·수정·삭제 시 즉시 무효화)
+        Cache<Object, Object> noticeNative = Caffeine.newBuilder()
+                .expireAfterWrite(1, TimeUnit.HOURS)
+                .maximumSize(20)
+                .recordStats()
+                .build();
+        CaffeineCacheMetrics.monitor(meterRegistry, noticeNative, NOTICE_CACHE);
+        CaffeineCache noticeCache = new CaffeineCache(NOTICE_CACHE, noticeNative);
+
         SimpleCacheManager manager = new SimpleCacheManager();
-        manager.setCaches(List.of(gameDetailCache, insightsCache, psPlusPricingCache, curationCache, trendingCache));
+        manager.setCaches(List.of(gameDetailCache, insightsCache, psPlusPricingCache, curationCache, trendingCache, noticeCache));
         return manager;
     }
 }

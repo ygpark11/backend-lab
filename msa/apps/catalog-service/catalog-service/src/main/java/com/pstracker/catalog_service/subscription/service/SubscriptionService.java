@@ -59,12 +59,12 @@ public class SubscriptionService {
     private final ApplicationEventPublisher eventPublisher;
     private final CacheManager cacheManager;
 
-    @Cacheable(cacheNames = GlobalCacheConfig.PS_PLUS_PRICING_CACHE, key = "'pricing'")
+    @Cacheable(cacheNames = GlobalCacheConfig.PS_PLUS_PRICING_CACHE, key = "'pricing'", sync = true)
     public PsPlusPricingResponse getLatestPricing() {
         List<PsPlusPricing> pricing = psPlusPricingRepository.findAll();
 
         if (pricing.isEmpty()) {
-            return null;
+            return PsPlusPricingResponse.empty();
         }
 
         Map<PsPlusTier, PsPlusPricingResponse.TierPriceDto> pricingData = pricing.stream()

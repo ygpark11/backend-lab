@@ -43,7 +43,7 @@ public class InsightsService {
     private final GamePriceHistoryRepository priceHistoryRepository;
     private final CacheManager cacheManager;
 
-    @Cacheable(cacheNames = INSIGHTS_CACHE, key = INSIGHT_KEY_SUMMARY)
+    @Cacheable(cacheNames = INSIGHTS_CACHE, key = INSIGHT_KEY_SUMMARY, sync = true)
     public InsightsSummaryResponse getInsightsSummary() {
         LocalDate today = LocalDate.now();
         LocalDateTime startOfDay = today.atStartOfDay();
@@ -77,7 +77,7 @@ public class InsightsService {
         }
     }
 
-    @Cacheable(cacheNames = TRENDING_CACHE, key = TRENDING_KEY_TOP_GAMES)
+    @Cacheable(cacheNames = TRENDING_CACHE, key = TRENDING_KEY_TOP_GAMES, sync = true)
     public List<TrendingGameResponse> getTrendingGames() {
         List<Long> topGameIds = wishlistRepository.findTopGameIdsByWishlistCount(PageRequest.of(0, 20));
         if (topGameIds.isEmpty()) return List.of();

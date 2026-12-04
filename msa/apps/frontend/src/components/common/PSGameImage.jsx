@@ -49,6 +49,9 @@ const PSGameImage = ({ src, alt = '', className = '', priority = false, width })
         );
     }
 
+    // 첫 진입 priority 이미지(LCP 후보)는 opacity: 0 페이드인을 생략해 이미지 수신 즉시 페인트
+    const shouldSkipFade = priority && !prevSrc;
+
     return (
         <>
             {/* 1. 로딩 대기 플레이스홀더 (시커먼 빈 화면 방지: 은은한 PS 4대 심볼 모노톤 워터마크) */}
@@ -73,13 +76,13 @@ const PSGameImage = ({ src, alt = '', className = '', priority = false, width })
                 />
             )}
 
-            {/* 3. 새 이미지: 준비되는 순간 부드럽게 300ms 페이드인으로 위를 덮음 */}
+            {/* 3. 새 이미지: priority 초기 로드 외에는 부드럽게 300ms 페이드인으로 위를 덮음 */}
             <img
                 ref={imgRef}
                 src={currentSrc}
                 alt={alt}
                 className={className}
-                style={{
+                style={shouldSkipFade ? undefined : {
                     opacity: isLoaded ? undefined : 0,
                     transition: 'opacity 300ms ease-out',
                 }}
@@ -90,7 +93,7 @@ const PSGameImage = ({ src, alt = '', className = '', priority = false, width })
                 onError={() => setHasError(true)}
                 loading={priority ? 'eager' : 'lazy'}
                 fetchPriority={priority ? 'high' : 'auto'}
-                decoding="async"
+                decoding={priority ? 'sync' : 'async'}
             />
         </>
     );
