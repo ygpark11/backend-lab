@@ -407,14 +407,21 @@ function CuratorSpotlight({ theme, onViewAll }) {
 
     if (!currentData && !failed) {
         return (
-            <div className={`w-full ${SPOTLIGHT_MIN_H} rounded-3xl bg-surface/80 animate-pulse border border-divider mb-8 sm:mb-10`} />
+            <div className={`w-full ${SPOTLIGHT_MIN_H} rounded-3xl bg-surface border border-divider mb-8 sm:mb-10 p-5 sm:p-8 lg:p-10 flex flex-col justify-between`}>
+                <div className="space-y-3 max-w-md">
+                    <div className="h-6 w-36 rounded-full bg-[var(--color-shimmer)]" />
+                    <div className="h-9 w-72 max-w-full rounded-xl bg-[var(--color-shimmer)]" />
+                    <div className="h-4 w-64 max-w-full rounded-lg bg-[var(--color-shimmer)]" />
+                </div>
+                <div className="h-10 w-40 rounded-xl bg-[var(--color-shimmer)] mt-6" />
+            </div>
         );
     }
 
     // 결과 0건·조회 실패: 배너를 없애면 아래 전체가 당겨지므로 같은 높이의 안내 카드로 유지
     if (failed || currentData.games.length === 0) {
         return (
-            <div className={`w-full ${SPOTLIGHT_MIN_H} rounded-3xl border border-dashed border-divider bg-surface/60 mb-8 sm:mb-10 flex flex-col items-center justify-center gap-2 p-6 text-center`}>
+            <div className={`w-full ${SPOTLIGHT_MIN_H} rounded-3xl border border-dashed border-divider bg-surface mb-8 sm:mb-10 flex flex-col items-center justify-center gap-2 p-6 text-center`}>
                 <Sparkles className="w-6 h-6 text-muted" />
                 <p className="text-base sm:text-lg font-black text-primary break-keep">{theme.copy}</p>
                 <p className="text-xs sm:text-sm font-bold text-secondary break-keep">
@@ -432,7 +439,7 @@ function CuratorSpotlight({ theme, onViewAll }) {
     return (
         <div
             onClick={() => onViewAll(theme.params, theme.copy)}
-            className={`${SPOTLIGHT_MIN_H} relative overflow-hidden rounded-3xl cursor-pointer group bg-surface/95 dark:bg-surface/90 backdrop-blur-xl transition-all duration-500 transform-gpu shadow-xl mb-8 sm:mb-10 p-5 sm:p-8 lg:p-10 border hover:shadow-2xl`}
+            className={`${SPOTLIGHT_MIN_H} relative overflow-hidden rounded-3xl cursor-pointer group bg-surface transition-shadow duration-300 shadow-xl mb-8 sm:mb-10 p-5 sm:p-8 lg:p-10 border hover:shadow-2xl`}
             style={{ borderColor: themeColor.border }}
         >
             {/* 시네마틱 배경 */}
@@ -442,9 +449,9 @@ function CuratorSpotlight({ theme, onViewAll }) {
                 width={800}
                 className="absolute inset-0 w-full h-full object-cover opacity-15 dark:opacity-25 blur-sm scale-105 group-hover:scale-110 transition-transform duration-700 pointer-events-none select-none"
             />
-            <div className="absolute inset-0 bg-gradient-to-t sm:bg-gradient-to-r from-base/95 via-base/80 to-base/40 pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-t sm:bg-gradient-to-r from-[#f8f9fb]/95 via-[#f8f9fb]/80 to-[#f8f9fb]/40 dark:from-[#121212]/95 dark:via-[#121212]/80 dark:to-[#121212]/40 pointer-events-none" />
             <div
-                className="absolute inset-0 pointer-events-none transition-all duration-500"
+                className="absolute inset-0 pointer-events-none"
                 style={{ background: `radial-gradient(circle at 80% 30%, ${themeColor.glow} 0%, transparent 60%)` }}
             />
 
@@ -453,10 +460,10 @@ function CuratorSpotlight({ theme, onViewAll }) {
                 {/* 좌측: 타이포그래피 & 카피 */}
                 <div className="max-w-xl">
                     <div
-                        className="inline-flex items-center gap-2 px-3 py-1 rounded-full mb-3 sm:mb-4 backdrop-blur-md border shadow-sm"
+                        className="inline-flex items-center gap-2 px-3 py-1 rounded-full mb-3 sm:mb-4 border shadow-sm"
                         style={{ background: themeColor.bg, borderColor: themeColor.border }}
                     >
-                        <Sparkles className="w-3.5 h-3.5 animate-pulse shrink-0" style={{ color: themeColor.text }} />
+                        <Sparkles className="w-3.5 h-3.5 shrink-0" style={{ color: themeColor.text }} />
                         <span className="text-[11px] font-black tracking-wider uppercase" style={{ color: themeColor.text }}>
                             {theme.category} PICK
                         </span>
@@ -545,7 +552,7 @@ function ThemePanel({ theme, onViewAll }) {
         return (
             <div
                 ref={ref}
-                className={`${colSpan} ${minHeight} rounded-2xl border border-dashed border-divider bg-surface/60 flex flex-col items-center justify-center gap-2 p-4 text-center`}
+                className={`${colSpan} ${minHeight} rounded-2xl border border-dashed border-divider bg-surface flex flex-col items-center justify-center gap-2 p-4 text-center`}
             >
                 {Icon && <Icon className="w-5 h-5 text-muted" />}
                 <p className="text-xs sm:text-sm font-black text-secondary break-keep">{theme.copy}</p>
@@ -560,8 +567,22 @@ function ThemePanel({ theme, onViewAll }) {
         return (
             <div
                 ref={ref}
-                className={`${colSpan} ${minHeight} rounded-2xl bg-surface/80 animate-pulse border border-divider`}
-            />
+                className={`${colSpan} ${minHeight} rounded-2xl bg-surface border border-divider p-4 sm:p-5 flex flex-col justify-between gap-3`}
+            >
+                <div className="flex items-center justify-between">
+                    <div className="h-5 w-24 rounded-md bg-[var(--color-shimmer)]" />
+                    <div className="h-5 w-10 rounded-full bg-[var(--color-shimmer)]" />
+                </div>
+                <div className="space-y-2 my-auto">
+                    <div className="h-5 w-3/4 rounded-md bg-[var(--color-shimmer)]" />
+                    <div className="h-3.5 w-full rounded bg-[var(--color-shimmer)]" />
+                </div>
+                <div className="flex items-center gap-2 pt-1 border-t border-divider">
+                    <div className="w-[38px] h-[50px] sm:w-[46px] sm:h-[60px] rounded-lg bg-[var(--color-shimmer)]" />
+                    <div className="w-[38px] h-[50px] sm:w-[46px] sm:h-[60px] rounded-lg bg-[var(--color-shimmer)]" />
+                    <div className="w-[38px] h-[50px] sm:w-[46px] sm:h-[60px] rounded-lg bg-[var(--color-shimmer)]" />
+                </div>
+            </div>
         );
     }
 
@@ -571,11 +592,10 @@ function ThemePanel({ theme, onViewAll }) {
             onClick={onViewAll}
             className={`
                 relative overflow-hidden rounded-2xl cursor-pointer group
-                bg-surface/95 dark:bg-surface/90 backdrop-blur-xl border
+                bg-surface border
                 active:scale-[0.98] sm:hover:-translate-y-1
-                transition-all duration-300 transform-gpu shadow-md
+                transition-transform duration-300 shadow-md
                 ${colSpan} ${minHeight}
-                ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}
             `}
             style={{ borderColor: theme.color.border }}
         >
@@ -588,8 +608,8 @@ function ThemePanel({ theme, onViewAll }) {
                         width={640}
                         className="absolute inset-0 w-full h-full object-cover opacity-20 dark:opacity-35 blur-[2px] scale-105 group-hover:scale-110 transition-transform duration-700 pointer-events-none select-none"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-base/95 via-base/70 to-transparent pointer-events-none" />
-                    <div className="absolute inset-0 bg-gradient-to-r from-base/60 via-transparent to-transparent pointer-events-none" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#f8f9fb]/95 via-[#f8f9fb]/70 to-transparent dark:from-[#121212]/95 dark:via-[#121212]/70 dark:to-transparent pointer-events-none" />
+                    <div className="absolute inset-0 bg-gradient-to-r from-[#f8f9fb]/60 via-transparent to-transparent dark:from-[#121212]/60 dark:via-transparent dark:to-transparent pointer-events-none" />
                 </>
             )}
 
@@ -643,10 +663,7 @@ function ThemePanel({ theme, onViewAll }) {
                     <div className="flex items-center gap-1.5 shrink-0">
                         {theme.isClosingSoon && (
                             <span className="flex items-center gap-1 text-[10px] font-black text-red-500 bg-red-500/10 border border-red-500/30 px-1.5 py-0.5 rounded-full">
-                                <span className="relative flex h-1.5 w-1.5">
-                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75" />
-                                    <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-red-500" />
-                                </span>
+                                <span className="inline-flex rounded-full h-1.5 w-1.5 bg-red-500" />
                                 LIVE
                             </span>
                         )}
@@ -678,7 +695,7 @@ function ThemePanel({ theme, onViewAll }) {
 
                 {/* 3. 하단: 게임 커버 썸네일 스트립 */}
                 {games.length > 0 && (
-                    <div className="flex items-center justify-between pt-1 border-t border-divider/50">
+                    <div className="flex items-center justify-between pt-1 border-t border-divider">
                         <div className="flex items-center gap-2">
                             {games.slice(0, 3).map((game) => (
                                 <div
@@ -709,16 +726,13 @@ function ThemePanel({ theme, onViewAll }) {
 // CategorySection — 카테고리별 챕터 섹션
 // ─────────────────────────────────────────────
 function CategorySection({ categoryName, themes, onViewAll }) {
-    const [ref, visible] = useScrollReveal(0.04);
-
     const categoryColor = themes[0]?.color;
     const CategoryIcon = themes[0]?.Icon;
 
     return (
         <section
             id={`category-${categoryName}`}
-            ref={ref}
-            className={`transition-all duration-700 scroll-mt-28 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}
+            className="scroll-mt-28"
         >
             {/* 챕터 헤더 */}
             <div className="flex items-center gap-3 mb-3 sm:mb-4">
@@ -731,7 +745,7 @@ function CategorySection({ categoryName, themes, onViewAll }) {
                     </div>
                     <h2 className="text-primary font-black text-base sm:text-lg tracking-tight">{categoryName}</h2>
                 </div>
-                <div className="flex-1 h-px bg-gradient-to-r from-divider via-divider/40 to-transparent" />
+                <div className="flex-1 h-px bg-divider" />
             </div>
 
             {/* 벤토 패널 그리드 */}
@@ -852,7 +866,7 @@ const CurationPage = () => {
            THEMES[0]);
 
     return (
-        <div className="relative min-h-screen overflow-x-hidden bg-base text-primary pt-24 pb-24 px-4 sm:px-6 lg:px-8 transition-colors duration-500">
+        <div className="relative min-h-screen overflow-x-clip bg-base text-primary pt-24 pb-24 px-4 sm:px-6 lg:px-8 transition-colors duration-500">
             <SEO
                 title="큐레이션"
                 description="데이터로 검증된 PS 게임 테마 큐레이션 — 지금 사야 할 게임을 찾아드립니다."
@@ -867,16 +881,10 @@ const CurationPage = () => {
                 <Square className="w-40 h-40 stroke-[2px]" />
             </div>
 
-            {/* Atmospheric Aurora 배경 (GPU 가속) */}
-            <div className="fixed top-0 left-0 w-full h-full pointer-events-none overflow-hidden -z-10">
-                <div className="absolute top-[10%] left-[5%] w-[35%] h-[35%] rounded-full blur-[120px] bg-blue-500/5 dark:bg-blue-500/8 md:animate-[pulse_10s_ease-in-out_infinite] will-change-transform transform-gpu" />
-                <div className="absolute bottom-[15%] right-[5%] w-[30%] h-[30%] rounded-full blur-[100px] bg-purple-500/5 dark:bg-purple-500/8 md:animate-[pulse_8s_ease-in-out_infinite] will-change-transform transform-gpu" />
-            </div>
-
             <div className="max-w-6xl mx-auto">
                 {/* 1. 페이지 헤더 (Luminous Curation Radar) */}
                 <div className="mb-6 sm:mb-8">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface/90 border border-divider-strong mb-3 backdrop-blur-md shadow-sm">
+                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface border border-divider-strong mb-3 shadow-sm">
                         <Flame className="w-4 h-4 text-amber-400 fill-amber-400/20" />
                         <span className="text-[11px] font-black tracking-widest uppercase text-secondary dark:text-zinc-300">
                             PS-TRACKER CURATION RADAR
@@ -896,13 +904,13 @@ const CurationPage = () => {
 
                     {/* 핵심 요약 칩 (인포그래픽) */}
                     <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-secondary dark:text-zinc-400">
-                        <span className="flex items-center gap-1.5 bg-surface/80 border border-divider px-2.5 py-1 rounded-lg">
-                            <Radio className="w-3.5 h-3.5 text-ps-blue animate-pulse" /> 23개 맞춤 테마
+                        <span className="flex items-center gap-1.5 bg-surface border border-divider px-2.5 py-1 rounded-lg">
+                            <Radio className="w-3.5 h-3.5 text-ps-blue" /> 23개 맞춤 테마
                         </span>
-                        <span className="flex items-center gap-1.5 bg-surface/80 border border-divider px-2.5 py-1 rounded-lg">
+                        <span className="flex items-center gap-1.5 bg-surface border border-divider px-2.5 py-1 rounded-lg">
                             <Zap className="w-3.5 h-3.5 text-amber-400" /> 실시간 할인율 반영
                         </span>
-                        <span className="flex items-center gap-1.5 bg-surface/80 border border-divider px-2.5 py-1 rounded-lg">
+                        <span className="flex items-center gap-1.5 bg-surface border border-divider px-2.5 py-1 rounded-lg">
                             <Brain className="w-3.5 h-3.5 text-indigo-400" /> AI 감성 & 플레이타임
                         </span>
                     </div>
@@ -915,7 +923,7 @@ const CurationPage = () => {
                 />
 
                 {/* 3. 스티키 카테고리 퀵 점프 탭바 */}
-                <div className="sticky top-16 z-30 mb-8 py-2.5 bg-base/90 backdrop-blur-xl border-y border-divider/60 rounded-2xl px-2 sm:px-3 shadow-sm">
+                <div className="sticky top-16 z-30 mb-8 py-2.5 bg-glass backdrop-blur-md border-y border-divider rounded-2xl px-2 sm:px-3 shadow-sm">
                     <div ref={tabsContainerRef} className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 scroll-smooth">
                         {/* '전체' 탭 (버그 수정: bg-ps-blue text-white 적용) */}
                         <button
@@ -924,7 +932,7 @@ const CurationPage = () => {
                             className={`px-3.5 py-1.5 rounded-xl text-xs font-black shrink-0 transition-all flex items-center gap-1.5 shadow-sm ${
                                 selectedCategory === '전체'
                                     ? 'bg-ps-blue text-white shadow-ps-blue/30 scale-105 ring-1 ring-ps-blue'
-                                    : 'bg-surface/80 text-secondary hover:text-primary hover:bg-surface border border-divider'
+                                    : 'bg-surface text-secondary hover:text-primary hover:bg-surface-hover border border-divider'
                             }`}
                         >
                             <Sparkles className="w-3.5 h-3.5" />
@@ -948,7 +956,7 @@ const CurationPage = () => {
                                     className={`px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all flex items-center gap-1.5 ${
                                         isSelected
                                             ? 'text-white font-black shadow-sm scale-105'
-                                            : 'bg-surface/80 text-secondary hover:text-primary hover:bg-surface border border-divider'
+                                            : 'bg-surface text-secondary hover:text-primary hover:bg-surface-hover border border-divider'
                                     }`}
                                     style={isSelected ? { background: meta.color } : {}}
                                 >
@@ -979,7 +987,7 @@ const CurationPage = () => {
             {/* 🚀 플로팅 맨 위로 가기 (Back to Top) 버튼 */}
             <button
                 onClick={scrollToTop}
-                className={`fixed bottom-6 right-6 z-40 flex items-center gap-2 px-4 py-2.5 rounded-full bg-surface/90 dark:bg-surface/95 backdrop-blur-xl border border-divider hover:border-ps-blue text-primary shadow-xl hover:shadow-2xl transition-all duration-300 transform-gpu active:scale-95 ${
+                className={`fixed bottom-6 right-6 z-40 flex items-center gap-2 px-4 py-2.5 rounded-full bg-glass backdrop-blur-md border border-divider hover:border-ps-blue text-primary shadow-xl hover:shadow-2xl transition-all duration-300 active:scale-95 ${
                     showBackToTop ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-6 pointer-events-none'
                 }`}
                 aria-label="맨 위로 가기"
