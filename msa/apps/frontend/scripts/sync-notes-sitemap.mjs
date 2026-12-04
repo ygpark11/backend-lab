@@ -24,7 +24,16 @@ const NOTES_DIR = path.join(FRONTEND_ROOT, 'src', 'content', 'notes');
 const SITEMAP_PATH = path.join(FRONTEND_ROOT, 'public', 'sitemap-pages.xml');
 
 const VALID_CATEGORIES = new Set(['SALE_BRIEFING', 'BUY_OR_WAIT', 'PS_GUIDE']);
-const VALID_WIDGETS = new Set(['price-steps', 'edition-vs', 'score-gap', 'defense-spectrum', 'plus-monthly']);
+const VALID_WIDGETS = new Set([
+    'price-steps',
+    'edition-vs',
+    'score-gap',
+    'defense-spectrum',
+    'plus-monthly',
+    'trap-alert',
+    'deadline-board',
+    'value-meter',
+]);
 
 // NO_EMOJI_RULE: 서로게이트 페어 기반 이모지 및 장식 기호 탐지
 const EMOJI_PATTERN = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;

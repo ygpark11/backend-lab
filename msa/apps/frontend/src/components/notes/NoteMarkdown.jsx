@@ -1,8 +1,87 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { Circle, Square, Triangle, X } from 'lucide-react';
 import NoteVisualWidget from './NoteVisualWidget';
 
-// 인라인 서식(**굵게**, `코드`, [링크](url))을 XSS 안전하게 React 엘리먼트로 변환
+const TIER_BADGE_MAP = {
+    S: 'text-slate-700 dark:text-slate-200 border-slate-400/40 bg-slate-500/15',
+    A: 'text-amber-700 dark:text-amber-300 border-amber-500/40 bg-amber-500/15',
+    B: 'text-ps-blue border-ps-blue/35 bg-ps-blue/15',
+    C: 'text-orange-600 dark:text-orange-400 border-orange-500/35 bg-orange-500/15',
+    D: 'text-red-600 dark:text-red-400 border-red-500/35 bg-red-500/15',
+};
+
+function renderInlineCodeToken(codeText, key) {
+    const normalized = codeText.trim().toUpperCase().replace(/_/g, ' ');
+
+    if (normalized === 'BUY NOW') {
+        return (
+            <span
+                key={key}
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-green-500/15 border border-green-500/35 text-green-600 dark:text-green-400 text-[0.78em] font-black tracking-wide align-middle whitespace-nowrap"
+            >
+                <Circle className="w-3 h-3 fill-current shrink-0" aria-hidden="true" />
+                BUY NOW
+            </span>
+        );
+    }
+
+    if (normalized === 'GOOD OFFER') {
+        return (
+            <span
+                key={key}
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-yellow-500/15 border border-yellow-500/35 text-yellow-700 dark:text-yellow-400 text-[0.78em] font-black tracking-wide align-middle whitespace-nowrap"
+            >
+                <Triangle className="w-3 h-3 fill-current shrink-0" aria-hidden="true" />
+                GOOD OFFER
+            </span>
+        );
+    }
+
+    if (normalized === 'WAIT') {
+        return (
+            <span
+                key={key}
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-500/15 border border-red-500/35 text-red-600 dark:text-red-400 text-[0.78em] font-black tracking-wide align-middle whitespace-nowrap"
+            >
+                <X className="w-3 h-3 stroke-[3px] shrink-0" aria-hidden="true" />
+                WAIT
+            </span>
+        );
+    }
+
+    if (normalized === 'TRACKING') {
+        return (
+            <span
+                key={key}
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-ps-blue/15 border border-ps-blue/35 text-ps-blue text-[0.78em] font-black tracking-wide align-middle whitespace-nowrap"
+            >
+                <Square className="w-3 h-3 fill-current shrink-0" aria-hidden="true" />
+                TRACKING
+            </span>
+        );
+    }
+
+    const tierMatch = codeText.trim().match(/^([SABCD])급(?:\s+.+)?$/);
+    if (tierMatch) {
+        return (
+            <span
+                key={key}
+                className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[0.82em] font-black align-middle whitespace-nowrap ${TIER_BADGE_MAP[tierMatch[1]]}`}
+            >
+                {codeText.trim()}
+            </span>
+        );
+    }
+
+    return (
+        <code key={key} className="px-1.5 py-0.5 rounded-md bg-surface border border-divider text-xs font-bold text-primary">
+            {codeText}
+        </code>
+    );
+}
+
+// 인라인 서식(**굵게**, `코드`/신호등, [링크](url))을 XSS 안전하게 React 엘리먼트로 변환
 function renderInline(text) {
     const tokens = [];
     const pattern = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g;
@@ -24,11 +103,7 @@ function renderInline(text) {
                 </strong>
             );
         } else if (raw.startsWith('`') && raw.endsWith('`')) {
-            tokens.push(
-                <code key={key} className="px-1.5 py-0.5 rounded-md bg-surface border border-divider text-xs font-bold text-primary">
-                    {raw.slice(1, -1)}
-                </code>
-            );
+            tokens.push(renderInlineCodeToken(raw.slice(1, -1), key));
         } else if (raw.startsWith('[')) {
             const linkMatch = raw.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
             if (linkMatch) {
@@ -192,14 +267,6 @@ function parseBlocks(markdown) {
     return blocks;
 }
 
-const TIER_BADGE_MAP = {
-    S: 'text-slate-700 dark:text-slate-200 border-slate-400/40 bg-slate-500/15',
-    A: 'text-amber-700 dark:text-amber-300 border-amber-500/40 bg-amber-500/15',
-    B: 'text-ps-blue border-ps-blue/35 bg-ps-blue/15',
-    C: 'text-orange-600 dark:text-orange-400 border-orange-500/35 bg-orange-500/15',
-    D: 'text-red-600 dark:text-red-400 border-red-500/35 bg-red-500/15',
-};
-
 function stripMarkdownBold(text) {
     return (text || '').replace(/\*\*/g, '').trim();
 }
@@ -210,9 +277,9 @@ function classifyColumn(header) {
     if (h.includes('메타') || h.includes('유저')) return 'score';
     if (h.includes('마감')) return 'deadline';
     if (h.includes('차액') || h.includes('절감액')) return 'savings';
+    if ((h.includes('정가') || h.includes('일반판')) && !h.includes('할인가') && !h.includes('할인율')) return 'originalPrice';
+    if (h.includes('할인가') || h.includes('판매가') || h.includes('현재가') || (h.includes('12개월') && !h.includes('절감률'))) return 'price';
     if (h.includes('할인율') || h.includes('절감률')) return 'discount';
-    if ((h.includes('정가') || h.includes('일반판')) && !h.includes('할인가')) return 'originalPrice';
-    if (h.includes('할인가') || h.includes('판매가') || h.includes('현재가') || h.includes('12개월')) return 'price';
     if (h.includes('포인트') || h.includes('비고') || h.includes('전략') || h.includes('행동') || h.includes('특징') || h.includes('해석')) {
         return 'note';
     }
@@ -355,7 +422,7 @@ function renderSemanticCell(cell, colType, colIdx) {
     }
 
     if (colType === 'discount') {
-        const pctMatch = plain.match(/^(.*?)(-\d+%|\d+(?:\.\d+)?%\s*절감)(.*)$/);
+        const pctMatch = plain.match(/^(.*?)\(?(-?\d+(?:\.\d+)?%(?:\s*절감)?)\)?(.*)$/);
         if (pctMatch) {
             const [, before, badge, after] = pctMatch;
             return (

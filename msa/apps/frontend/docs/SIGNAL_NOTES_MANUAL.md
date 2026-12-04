@@ -94,34 +94,30 @@ gameIds: [844, 271, 266]
   * `역전 차액 (상위판 절감액)`: 그린 절감 배지 처리
   * `등급` 또는 `핵심 포인트`/`비고` 내 `S급`~`D급`, `역대 최저가 갱신`: 등급·최저가 컬러 강조
 
-#### 본문 내 모션 데이터 위젯 5종 (`NoteVisualWidget.jsx`)
-본문 중간에 아래 형식의 JSON 블록을 넣으면 스크롤 진입 시 애니메이션으로 렌더링됩니다.
+#### 본문 인라인 신호등·등급 자동 배지 (`NoteMarkdown.jsx`)
+* 본문이나 소제목(`##`)에 `` `BUY NOW` ``, `` `GOOD OFFER` ``, `` `WAIT` ``, `` `TRACKING` ``을 쓰면 회색 코드 대신 **PS Tracker 공식 가격 신호등 도형(`○ △ × □`) + 시그니처 컬러 배지**로 자동 렌더링됩니다.
+* `` `S급 철벽` ``~`` `D급 낙하산` ``처럼 방어력 등급을 백틱으로 감싸면 등급별 컬러 배지로 자동 표시됩니다.
 
-1. **`price-steps`** (계단식 가격 하락 타임라인)
+#### 본문 내 인터랙티브 데이터 위젯 8종 (`NoteVisualWidget.jsx`)
+글의 서사와 목차는 매번 다르게 구성하되, 아래 8개 공용 레고 블록 중 해당 글에 어울리는 위젯을 골라 배치합니다. (경량 SVG·CSS GPU 가속만 사용해 모바일 발열과 CLS를 방지합니다.)
+
+1. **`price-steps`** (인터랙티브 SVG 계단식 가격 하락 추이 차트 — 시점 클릭·호버로 변동폭 확인)
    ```text
    :::widget price-steps
    {
      "title": "제목",
      "subtitle": "부제",
      "items": [
-       { "date": "2026.02", "label": "정가", "price": 83800, "discount": "정가" },
-       { "date": "2026.12", "label": "연말 세일", "price": 12570, "discount": "-85%", "isLowest": true }
+       { "date": "2026.02", "label": "인하 후 정가", "price": 83800, "discount": "정가" },
+       { "date": "2026.11~12", "label": "현재 최저가", "price": 12570, "discount": "-85%", "isLowest": true }
      ]
    }
    :::
    ```
-2. **`edition-vs`** (일반판 vs 상위 에디션 가격 역전 비교)
-   ```text
-   :::widget edition-vs
-   {
-     "title": "제목",
-     "subtitle": "부제",
-     "items": [
-       { "name": "게임명", "standard": 62800, "deluxe": 12570, "deluxeLabel": "디럭스 -85%" }
-     ]
-   }
-   :::
-   ```
+   *(주의: PS Store API는 공식 프로모션 명칭을 제공하지 않으므로, 임의의 시즌명 대신 `4월 세일`, `9월 세일` 같은 실측 시점 라벨을 사용합니다.)*
+2. **`edition-vs`** (에디션 가격 역전 비교 — 다중 게임 막대 비교 또는 단일 게임 구성품 2열 카드 비교)
+   * 다중 게임 비교: `items`에 `{ name, standard, deluxe, deluxeLabel }` 배열 전달
+   * 단일 게임 `GameDetailPage` 스타일 구성품 비교: `items` 1건에 `standardId`, `deluxeId`, `deluxeOriginal`, `deluxeDiscount`, `contents: [...]` 전달
 3. **`score-gap`** (메타크리틱 전문가 vs 유저 평점 괴리 게이지)
    ```text
    :::widget score-gap
@@ -155,6 +151,67 @@ gameIds: [844, 271, 266]
      "subtitle": "부제",
      "items": [
        { "tier": "에센셜 (연 86,400원)", "oneMonth": 12000, "twelveMonthAvg": 7200 }
+     ]
+   }
+   :::
+   ```
+6. **`trap-alert`** (함정 할인 `WAIT` 경고 비교 카드 — 정가·현재가·과거 역대 최저가 3단 비교 + 게임 상세 링크)
+   ```text
+   :::widget trap-alert
+   {
+     "title": "제목",
+     "subtitle": "부제",
+     "items": [
+       {
+         "gameId": 630,
+         "name": "철권 8 어드밴스드 에디션",
+         "originalPrice": 59800,
+         "currentPrice": 32890,
+         "currentDiscount": "-45%",
+         "lowestPrice": 23920,
+         "lowestDiscount": "-60%",
+         "lowestDate": "2026.06.10",
+         "deadline": "12/21 마감",
+         "tier": "D",
+         "cycle": "평균 1.6개월",
+         "note": "짧은 이력 요약"
+       }
+     ]
+   }
+   :::
+   ```
+7. **`deadline-board`** (마감일별 클릭형 체크리스트 보드 — `urgency: "soon" | "later"`, 각 타이틀 `/games/:id` 연동)
+   ```text
+   :::widget deadline-board
+   {
+     "title": "제목",
+     "subtitle": "부제",
+     "groups": [
+       {
+         "deadline": "12월 14일 마감",
+         "urgency": "soon",
+         "caption": "서드파티 번들 중심",
+         "items": [
+           { "gameId": 11, "name": "게임명", "price": 23760, "discount": "-80%", "meta": 97 }
+         ]
+       }
+     ]
+   }
+   :::
+   ```
+8. **`value-meter`** (인터랙티브 플레이 스타일별 시간당 비용 + 평점 일치도 위젯 — 메인/서브/올클리어 탭 전환)
+   ```text
+   :::widget value-meter
+   {
+     "title": "제목",
+     "subtitle": "부제",
+     "price": 12570,
+     "critic": 92,
+     "user": 8.9,
+     "modes": [
+       { "key": "main", "label": "메인 스토리", "hours": 48.5, "note": "엔딩 위주 기준" },
+       { "key": "extra", "label": "메인 + 서브", "hours": 91.5, "note": "서브 퀘스트 포함 기준" },
+       { "key": "complete", "label": "올클리어", "hours": 165, "note": "모든 콘텐츠 기준" }
      ]
    }
    :::
