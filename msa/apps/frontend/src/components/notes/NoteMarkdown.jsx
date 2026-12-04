@@ -1,7 +1,21 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Circle, Square, Triangle, X } from 'lucide-react';
 import NoteVisualWidget from './NoteVisualWidget';
+
+const NoteInternalLink = ({ to, children }) => {
+    const location = useLocation();
+    const isGameDetail = /^\/games\/\d+$/.test(to);
+    return (
+        <Link
+            to={to}
+            state={isGameDetail ? { background: location } : undefined}
+            className="font-bold text-ps-blue underline underline-offset-2 hover:opacity-80"
+        >
+            {children}
+        </Link>
+    );
+};
 
 const TIER_BADGE_MAP = {
     S: 'text-slate-700 dark:text-slate-200 border-slate-400/40 bg-slate-500/15',
@@ -110,9 +124,9 @@ function renderInline(text) {
                 const [, label, href] = linkMatch;
                 if (href.startsWith('/')) {
                     tokens.push(
-                        <Link key={key} to={href} className="font-bold text-ps-blue underline underline-offset-2 hover:opacity-80">
+                        <NoteInternalLink key={key} to={href}>
                             {label}
-                        </Link>
+                        </NoteInternalLink>
                     );
                 } else if (/^https?:\/\//.test(href)) {
                     tokens.push(

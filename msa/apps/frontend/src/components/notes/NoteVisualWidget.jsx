@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
     AlertTriangle,
     ArrowDownRight,
@@ -317,7 +317,7 @@ const PriceStepsWidget = ({ title, subtitle, items = [] }) => {
 };
 
 // 2. 에디션 가격 역전 비교 (다중 막대 비교 + 단일 게임 구성품 카드 비교 지원)
-const EditionVsWidget = ({ title, subtitle, items = [] }) => {
+const EditionVsWidget = ({ title, subtitle, items = [], modalState }) => {
     const [ref, visible] = useReveal();
 
     // 단일 게임 상세 구성품 비교 모드 (GameDetailPage 스타일 차용)
@@ -379,6 +379,7 @@ const EditionVsWidget = ({ title, subtitle, items = [] }) => {
                         {item.standardId && (
                             <Link
                                 to={`/games/${item.standardId}`}
+                                state={modalState}
                                 className="inline-flex items-center gap-1 text-[11px] font-bold text-muted hover:text-primary transition-colors"
                             >
                                 일반판 가격 기록 보기 <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -433,6 +434,7 @@ const EditionVsWidget = ({ title, subtitle, items = [] }) => {
                         {item.deluxeId && (
                             <Link
                                 to={`/games/${item.deluxeId}`}
+                                state={modalState}
                                 className="inline-flex items-center gap-1 text-xs font-black text-ps-blue hover:opacity-80 transition-opacity"
                             >
                                 디럭스 실시간 가격·차트 보기 <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -740,7 +742,7 @@ const PlusMonthlyWidget = ({ title, subtitle, items = [] }) => {
 };
 
 // 6. 함정 할인 WAIT 경고 비교 카드 (trap-alert)
-const TrapAlertWidget = ({ title, subtitle, items = [] }) => {
+const TrapAlertWidget = ({ title, subtitle, items = [], modalState }) => {
     const [ref, visible] = useReveal();
 
     return (
@@ -793,6 +795,7 @@ const TrapAlertWidget = ({ title, subtitle, items = [] }) => {
                                     {item.gameId ? (
                                         <Link
                                             to={`/games/${item.gameId}`}
+                                            state={modalState}
                                             className="inline-flex items-center gap-1 text-sm sm:text-base font-black text-primary hover:text-ps-blue transition-colors"
                                         >
                                             <span>{item.name}</span>
@@ -871,7 +874,7 @@ const TrapAlertWidget = ({ title, subtitle, items = [] }) => {
 };
 
 // 7. 마감일별 클릭형 체크리스트 보드 (deadline-board)
-const DeadlineBoardWidget = ({ title, subtitle, groups = [] }) => {
+const DeadlineBoardWidget = ({ title, subtitle, groups = [], modalState }) => {
     const [ref, visible] = useReveal();
 
     return (
@@ -956,6 +959,7 @@ const DeadlineBoardWidget = ({ title, subtitle, groups = [] }) => {
                                             <Link
                                                 key={`${group.deadline}-${item.gameId}-${item.name}`}
                                                 to={`/games/${item.gameId}`}
+                                                state={modalState}
                                                 className="group flex items-center justify-between gap-2 p-2.5 rounded-xl bg-surface border border-divider hover:border-ps-blue/50 hover:bg-surface-hover transition-all active:scale-[0.99]"
                                             >
                                                 {rowInner}
@@ -1016,7 +1020,7 @@ const ValueMeterWidget = ({ title, subtitle, price = 0, critic = 0, user = 0, mo
             </figcaption>
 
             {/* 플레이 스타일 인터랙티브 탭 */}
-            <div className="relative z-10 grid grid-cols-3 gap-1.5 mb-4 p-1 rounded-2xl bg-base border border-divider">
+            <div className={`relative z-10 grid gap-1.5 mb-4 p-1 rounded-2xl bg-base border border-divider ${modes.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
                 {modes.map((mode, idx) => {
                     const isSelected = idx === safeIdx;
                     return (
@@ -1110,13 +1114,17 @@ const ValueMeterWidget = ({ title, subtitle, price = 0, critic = 0, user = 0, mo
 };
 
 const NoteVisualWidget = ({ widgetType, payload }) => {
+    const location = useLocation();
     if (!payload) return null;
+
+    // 상세 페이지로 이동할 때 노트 스크롤 위치를 유지한 채 GameDetailPage 모달로 오버레이
+    const modalState = { background: location };
 
     switch (widgetType) {
         case 'price-steps':
             return <PriceStepsWidget {...payload} />;
         case 'edition-vs':
-            return <EditionVsWidget {...payload} />;
+            return <EditionVsWidget {...payload} modalState={modalState} />;
         case 'score-gap':
             return <ScoreGapWidget {...payload} />;
         case 'defense-spectrum':
@@ -1124,9 +1132,9 @@ const NoteVisualWidget = ({ widgetType, payload }) => {
         case 'plus-monthly':
             return <PlusMonthlyWidget {...payload} />;
         case 'trap-alert':
-            return <TrapAlertWidget {...payload} />;
+            return <TrapAlertWidget {...payload} modalState={modalState} />;
         case 'deadline-board':
-            return <DeadlineBoardWidget {...payload} />;
+            return <DeadlineBoardWidget {...payload} modalState={modalState} />;
         case 'value-meter':
             return <ValueMeterWidget {...payload} />;
         default:
