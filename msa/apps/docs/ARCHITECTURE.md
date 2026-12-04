@@ -41,10 +41,10 @@
 
 ---
 
-### 1-4. 5-Cache 하이브리드 전략 & 계층 분리 (Local Cache & Eviction)
+### 1-4. 6-Cache 하이브리드 전략 & 계층 분리 (Local Cache & Eviction)
 
-* **Problem:** B2C 카탈로그 서비스 특성상 게임 상세·통계·큐레이션·구독 가격·트렌딩 조회에 읽기 요청이 집중됨. 초기 1GB RAM 환경의 Redis OOM 위험에서 출발해 2코어 8GB ARM64 단일 노드로 확장한 현재까지도 네트워크 왕복 없는 인프로세스 캐시가 적합함. 단, 게임 기본 정보(일 단위 변경), 유저 찜/투표 상태(실시간 변경), 찜 TOP N(시간 단위 변경)은 생명주기가 달라 단일 정책으로 관리할 수 없음.
-* **Solution:** 데이터 생명주기에 맞춘 Caffeine 5-Cache 하이브리드 전략 (`GlobalCacheConfig`).
+* **Problem:** B2C 카탈로그 서비스 특성상 게임 상세·통계·큐레이션·구독 가격·트렌딩·공지사항 조회에 읽기 요청이 집중됨. 초기 1GB RAM 환경의 Redis OOM 위험에서 출발해 2코어 8GB ARM64 단일 노드로 확장한 현재까지도 네트워크 왕복 없는 인프로세스 캐시가 적합함. 단, 게임 기본 정보(일 단위 변경), 유저 찜/투표 상태(실시간 변경), 찜 TOP N·공지사항(시간/이벤트 단위 변경)은 생명주기가 달라 단일 정책으로 관리할 수 없음.
+* **Solution:** 데이터 생명주기에 맞춘 Caffeine 6-Cache 하이브리드 전략 (`GlobalCacheConfig`).
 
 | 캐시명 | 대상 데이터 | TTL | 상한 | 무효화 방식 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -53,10 +53,12 @@
 | `curationCache` | 큐레이션 테마 미리보기 | 24h | 30건 | 배치 완료 시 웹훅 일괄 무효화 |
 | `psPlusPricingCache` | PS Plus 구독 가격 | 24h | 1건 | 가격 갱신 시 `@CacheEvict` / 배치 완료 이벤트 무효화 |
 | `trendingCache` | 찜 TOP N 게임 목록 | 1h | 1건 | TTL 자동 만료 (찜 변화에 빠르게 반응) |
+| `noticeCache` | 공지사항 목록 (페이징) | 1h | 20건 | 공지 생성·수정·삭제 시 `@CacheEvict` 즉시 무효화 |
 
-**정적/동적 데이터 분리 조립 & AOP 순서 보장:**
+**정적/동적 데이터 분리 조립, 스탬피드 방어 & AOP 순서 보장:**
 * 캐싱된 게임 메타 정보(정적)를 꺼낸 뒤, 유저의 찜·투표 상태(동적)만 별도 DB 조회 후 `withDynamicData()`로 조립하여 반환.
 * `@EnableCaching(order = Ordered.HIGHEST_PRECEDENCE)`를 지정하여 캐시 히트 시 `@Transactional` 프록시 진입 전에 즉시 반환함으로써 불필요한 DB 커넥션/EntityManager 생성을 방지.
+* 전체 `@Cacheable`에 `sync = true`를 적용해 일배치 초기화·TTL 만료 직후 동시 요청이 DB로 몰리는 Cache Stampede를 단일 로더 실행으로 방어 (`getLatestPricing()`은 빈 테이블 시 `null` 대신 `PsPlusPricingResponse.empty()` 반환으로 `sync = true` 호환성 보장).
 
 **서비스 책임 분리 (`CatalogService` / `GameReadService` / `CatalogAdminService`):**
 * 동일 클래스 내 `@Cacheable` Self-Invocation을 해결하기 위해 읽기/캐시 전담 `GameReadService`를 분리.

@@ -182,7 +182,7 @@ Grafana Cloud Alerting(`PS-Tracker > 1m-Check`, 1분 주기 평가)에서 Discor
 | 2단: 🏃 트래픽 및 성능 | 부하 파악 | Throughput (RPS), Latency, TOP 10 엔드포인트 |
 | 3단: 🧠 시스템 리소스 (JVM) | 앱 리소스 상태 | JVM CPU Usage, Heap Used (%), GC Stop-the-World Duration |
 | 4단: 🔌 DB 커넥션 풀 (HikariCP) | 앱 커넥션 상태 | Connections Size, Active/Idle, Connection Acquire Time |
-| 5단: 💾 캐시 성능 | Caffeine 5개 통합 | Cache Hit Rate, Cache Size, Cache Evictions Rate |
+| 5단: 💾 캐시 성능 | Caffeine 6개 통합 | Cache Hit Rate, Cache Size, Cache Evictions Rate |
 | 6단: 🖥️ 호스트 리소스 (Node 1 OS) | 서버 OS 상태 | Disk Usage (`/`), Host RAM Usage (%), Host CPU Usage (%), Load Average (1m/5m) |
 | 7단: 🐬 MySQL 서버 내부 | DB 엔진 상태 | MySQL Status (`UP/DOWN`), Connections (Connected/Running), QPS & Slow Queries, InnoDB Buffer Pool (%) |
 
@@ -205,7 +205,7 @@ sum(rate({filename=~"/var/log/pstracker/.*"} |= "[SLOW]" [5m]))
 
 #### Caffeine Cache (Prometheus)
 
-`GlobalCacheConfig`의 `recordStats()` + `CaffeineCacheMetrics.monitor()`로 5개 캐시 지표가 Prometheus에 노출됩니다. 레이블 키는 `cache`입니다.
+`GlobalCacheConfig`의 `recordStats()` + `CaffeineCacheMetrics.monitor()`로 6개 캐시 지표가 Prometheus에 노출됩니다. 레이블 키는 `cache`입니다.
 
 | 캐시명 | 용도 | TTL | 상한 |
 |--------|------|-----|------|
@@ -214,9 +214,10 @@ sum(rate({filename=~"/var/log/pstracker/.*"} |= "[SLOW]" [5m]))
 | `curationCache` | 큐레이션 테마 미리보기 | 24h | 30건 |
 | `psPlusPricingCache` | PS Plus 구독 가격 | 24h | 1건 |
 | `trendingCache` | 찜 TOP 10 게임 목록 | 1h | 1건 |
+| `noticeCache` | 공지사항 목록 (페이징) | 1h | 20건 |
 
 ```promql
-# 캐시별 Hit Rate (5개 캐시 한 그래프)
+# 캐시별 Hit Rate (6개 캐시 한 그래프)
 sum by (cache) (rate(cache_gets_total{result="hit"}[5m]))
 /
 sum by (cache) (rate(cache_gets_total[5m]))
@@ -231,7 +232,7 @@ sum by (cache) (rate(cache_evictions_total[5m]))
 **운영 판단 기준**
 - Hit Rate가 배포 직후 낮은 것은 콜드 스타트로 정상. 하루 이후에도 50% 미만이면 TTL 또는 `maximumSize` 조정 검토.
 - Evictions이 크롤러 배치 완료 시간대에 맞춰 스파이크가 뜨면 캐시 무효화 정상 동작. 배치 이후에도 0이면 `evictGameDetailCache()` 미호출 버그 의심.
-- `psPlusPricingCache`는 PS Plus 가격 갱신 시 `@CacheEvict`로 즉시 무효화되므로, 배치와 무관하게 Eviction이 발생할 수 있음.
+- `psPlusPricingCache`는 PS Plus 가격 갱신 시, `noticeCache`는 공지사항 등록·수정·삭제 시 `@CacheEvict`로 즉시 무효화되므로 배치와 무관하게 Eviction이 발생할 수 있음.
 
 #### Host (Node 1 OS) & MySQL Server (Prometheus)
 

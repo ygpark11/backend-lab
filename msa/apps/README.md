@@ -32,7 +32,7 @@
 - 🔗 **이벤트 기반 알림 분리:** `ApplicationEventPublisher`로 가격 저장 로직과 FCM·Discord 발송 로직을 분리하여, 알림 실패가 데이터 저장에 영향을 주지 않도록 관심사 분리 → [상세](docs/ARCHITECTURE.md)
 - 📊 **역정규화 + QueryDSL 동적 쿼리:** 할인 목록 조회의 Greatest-N Join을 역정규화로 제거하고, N개 복합 필터를 `BooleanBuilder` 기반으로 타입 안전하게 처리 → [상세](docs/ARCHITECTURE.md)
 - 🔍 **Meilisearch 하이브리드 검색:** 두벌식 QWERTY-자모·ASCII 초성·PS 스토어 동의어 튜닝으로 실전 검색 성공률을 **15.8% → 97.4%**(Top-1 **7.9% → 94.7%**)로 개선, 40MiB RAM 경량 운영 및 장애 시 MySQL 자동 폴백 → [상세](docs/ARCHITECTURE.md#1-6-meilisearch-하이브리드-검색-아키텍처--장애-격리)
-- 🗄️ **5-Cache 하이브리드 전략:** Redis 없이 Caffeine Cache 5개로 정적/동적 데이터를 분리 운영, 배치 완료 시 웹훅 기반 일괄 무효화 → [상세](docs/ARCHITECTURE.md)
+- 🗄️ **6-Cache 하이브리드 전략:** Redis 없이 Caffeine Cache 6개로 정적/동적 데이터를 분리 운영, `@Cacheable(sync = true)`로 캐시 스탬피드 방어 및 배치·변경 이벤트 기반 무효화 → [상세](docs/ARCHITECTURE.md)
 - 🕷️ **Playwright 수집 엔진:** CDP(WebSocket) 직접 통신 + 네트워크 레벨 리소스 차단 + 배치 단위 브라우저 재시작으로 1GB RAM 환경에서 안정적인 장시간 운영 → [상세](docs/ARCHITECTURE.md)
 - 🚀 **멀티 아키텍처 CI/CD:** GitHub Actions + Buildx로 AMD64/ARM64 네이티브 이미지를 동시 빌드·자동 배포 → [DEPLOYMENT.md](docs/DEPLOYMENT.md)
 - 💾 **자동 DB 백업 파이프라인:** mysqldump → gzip → Oracle Object Storage 스트리밍 업로드를 cron(매일 23:00 KST)으로 자동화. 7일치 보관 후 자동 삭제 → [RUNBOOK.md](docs/RUNBOOK.md#6-db-백업--복구)

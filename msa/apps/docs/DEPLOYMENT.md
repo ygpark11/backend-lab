@@ -119,11 +119,12 @@ Nginx + Certbot 방식에서 **Caddy**로 전환하여 SSL 인증서 관리를 �
 
 ```
 ps-signal.com, www.ps-signal.com {
+    encode zstd gzip
     reverse_proxy frontend:80
 }
 ```
 
-이 3줄만으로 Let's Encrypt 인증서 발급, 갱신, HTTPS 리다이렉트를 Caddy가 내부에서 모두 처리합니다. 별도의 crontab, certbot 컨테이너, 볼륨 마운트가 필요 없습니다.
+이 4줄만으로 Let's Encrypt 인증서 발급·갱신, HTTPS 리다이렉트, `zstd`/`gzip` 응답 압축까지 Caddy가 내부에서 모두 처리합니다. 별도의 crontab, certbot 컨테이너, 볼륨 마운트가 필요 없습니다. 또한 `deploy-face.yml`은 `msa/Caddyfile` 변경을 트리거로 감지하고, 배포 시 호스트와 컨테이너 내부 `Caddyfile`의 `sha256sum`이 달라진 경우에만 `caddy` 컨테이너를 자동 재생성해 평시 프론트 배포의 무중단을 유지합니다.
 
 > **이전 방식 (Nginx + Certbot, 현재 미사용)**
 >
