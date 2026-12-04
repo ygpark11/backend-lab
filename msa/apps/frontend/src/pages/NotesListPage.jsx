@@ -16,6 +16,68 @@ function getCategoryBadgeStyle(category) {
     }
 }
 
+function getCoverCategoryStyle(category) {
+    switch (category) {
+        case 'SALE_BRIEFING':
+            return {
+                pill: 'bg-black/75 border-amber-400/40 text-amber-300',
+                dot: 'bg-amber-400',
+            };
+        case 'BUY_OR_WAIT':
+            return {
+                pill: 'bg-black/75 border-emerald-400/40 text-emerald-300',
+                dot: 'bg-emerald-400',
+            };
+        default:
+            return {
+                pill: 'bg-black/75 border-blue-400/40 text-blue-300',
+                dot: 'bg-blue-400',
+            };
+    }
+}
+
+function renderHighlightStatBadge(stat) {
+    const parts = stat.split('·').map((s) => s.trim()).filter(Boolean);
+
+    if (parts.length === 2) {
+        const isFirstDiscount = /-\d+%/.test(parts[0]);
+        const isSecondDiscount = /-\d+%/.test(parts[1]);
+
+        if (isFirstDiscount || isSecondDiscount) {
+            return (
+                <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-xl bg-black/80 backdrop-blur-md border border-white/15 shadow-lg text-[11px] font-black tracking-tight tabular-nums">
+                    {parts.map((part, idx) => {
+                        const isDisc = (idx === 0 && isFirstDiscount) || (idx === 1 && isSecondDiscount);
+                        return isDisc ? (
+                            <span key={part} className="px-1.5 py-0.5 rounded-md bg-ps-blue text-white text-[10px] font-black leading-none">
+                                {part}
+                            </span>
+                        ) : (
+                            <span key={part} className="text-white px-0.5">
+                                {part}
+                            </span>
+                        );
+                    })}
+                </span>
+            );
+        }
+
+        return (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-black/80 backdrop-blur-md border border-white/15 shadow-lg text-[11px] font-black tracking-tight tabular-nums">
+                <span className="text-white">{parts[0]}</span>
+                <span className="text-white/40">·</span>
+                <span className="text-blue-300">{parts[1]}</span>
+            </span>
+        );
+    }
+
+    return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-black/80 backdrop-blur-md border border-emerald-400/35 shadow-lg text-[11px] font-black text-emerald-300 tracking-tight tabular-nums">
+            {stat}
+        </span>
+    );
+}
+
 // 노트 카드 상단 비주얼 배너: 단일 커버 또는 3장 포스터 콜라주 + 다크 글래스 뱃지
 const NoteCoverVisual = ({ note, featured = false }) => {
     const gallery = note.coverGallery && note.coverGallery.length > 0
@@ -23,9 +85,10 @@ const NoteCoverVisual = ({ note, featured = false }) => {
         : (note.coverImage ? [note.coverImage] : []);
 
     if (gallery.length === 0) return null;
+    const catStyle = getCoverCategoryStyle(note.category);
 
     return (
-        <div className={`relative overflow-hidden bg-base shrink-0 ${
+        <div className={`relative overflow-hidden bg-base shrink-0 pointer-events-none ${
             featured
                 ? 'aspect-[16/9] lg:aspect-auto lg:h-full lg:min-h-[280px] rounded-2xl border border-divider'
                 : 'aspect-[16/9] border-b border-divider'
@@ -75,16 +138,17 @@ const NoteCoverVisual = ({ note, featured = false }) => {
                 </div>
             )}
 
-            {/* 좌상단: 카테고리 다크 글래스 배지 */}
-            <span className="absolute top-3 left-3 z-20 px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-md text-white border border-white/20 text-[10px] sm:text-[11px] font-black tracking-wide">
+            {/* 좌상단: 카테고리 아이덴티티 글래스 배지 */}
+            <span className={`absolute top-3 left-3 z-20 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full backdrop-blur-md border text-[10px] sm:text-[11px] font-black tracking-wide shadow-sm ${catStyle.pill}`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${catStyle.dot}`} aria-hidden="true" />
                 {CATEGORY_LABEL_MAP[note.category] || '가이드'}
             </span>
 
-            {/* 우하단: 핵심 실측 지표 배지 */}
+            {/* 우하단: 핵심 실측 지표 2단 위계 배지 */}
             {note.highlightStat && (
-                <span className="absolute bottom-3 right-3 z-20 px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur-md text-white border border-white/20 text-[11px] font-black tracking-tight tabular-nums">
-                    {note.highlightStat}
-                </span>
+                <div className="absolute bottom-3 right-3 z-20">
+                    {renderHighlightStatBadge(note.highlightStat)}
+                </div>
             )}
         </div>
     );
@@ -200,7 +264,7 @@ const NotesListPage = () => {
                                     <h2 className="text-xl sm:text-2xl font-black text-primary leading-snug group-hover:text-ps-blue transition-colors">
                                         <Link
                                             to={`/notes/${featuredNote.slug}`}
-                                            className="after:content-[''] after:absolute after:inset-0"
+                                            className="after:content-[''] after:absolute after:inset-0 after:z-30"
                                         >
                                             {featuredNote.title}
                                         </Link>
@@ -247,7 +311,7 @@ const NotesListPage = () => {
                                     <h2 className="text-base sm:text-lg font-black text-primary leading-snug group-hover:text-ps-blue transition-colors">
                                         <Link
                                             to={`/notes/${note.slug}`}
-                                            className="after:content-[''] after:absolute after:inset-0"
+                                            className="after:content-[''] after:absolute after:inset-0 after:z-30"
                                         >
                                             {note.title}
                                         </Link>
