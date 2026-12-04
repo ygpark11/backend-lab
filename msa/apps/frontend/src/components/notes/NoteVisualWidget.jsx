@@ -41,7 +41,7 @@ const PriceStepsWidget = ({ title, subtitle, items = [] }) => {
     return (
         <figure
             ref={ref}
-            className="my-7 rounded-3xl bg-surface/95 border border-divider-strong p-5 sm:p-6 shadow-md overflow-hidden relative"
+            className="my-7 rounded-3xl bg-surface border border-divider-strong p-5 sm:p-6 shadow-md overflow-hidden relative"
         >
             <div className="absolute -top-16 -right-16 w-44 h-44 bg-ps-blue/10 blur-3xl rounded-full pointer-events-none" />
 
@@ -115,7 +115,7 @@ const EditionVsWidget = ({ title, subtitle, items = [] }) => {
     return (
         <figure
             ref={ref}
-            className="my-7 rounded-3xl bg-surface/95 border border-divider-strong p-5 sm:p-6 shadow-md overflow-hidden relative"
+            className="my-7 rounded-3xl bg-surface border border-divider-strong p-5 sm:p-6 shadow-md overflow-hidden relative"
         >
             <div className="absolute -bottom-16 -left-16 w-44 h-44 bg-green-500/10 blur-3xl rounded-full pointer-events-none" />
 
@@ -136,7 +136,7 @@ const EditionVsWidget = ({ title, subtitle, items = [] }) => {
                     const dlxPct = Math.max(Math.round((dlx / std) * 100), 14);
 
                     return (
-                        <div key={item.name} className="p-3.5 sm:p-4 rounded-2xl bg-base/80 border border-divider space-y-2.5">
+                        <div key={item.name} className="p-3.5 sm:p-4 rounded-2xl bg-base border border-divider space-y-2.5">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <span className="text-sm font-black text-primary">{item.name}</span>
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-green-500/15 border border-green-500/30 text-green-600 dark:text-green-400 text-[11px] font-black tabular-nums">
@@ -189,7 +189,7 @@ const ScoreGapWidget = ({ title, subtitle, items = [] }) => {
     return (
         <figure
             ref={ref}
-            className="my-7 rounded-3xl bg-surface/95 border border-divider-strong p-5 sm:p-6 shadow-md overflow-hidden"
+            className="my-7 rounded-3xl bg-surface border border-divider-strong p-5 sm:p-6 shadow-md overflow-hidden"
         >
             <figcaption className="mb-5">
                 <div className="inline-flex items-center gap-1.5 text-[11px] font-black tracking-wider uppercase text-amber-600 dark:text-amber-400 mb-1">
@@ -211,7 +211,7 @@ const ScoreGapWidget = ({ title, subtitle, items = [] }) => {
                     return (
                         <div
                             key={item.name}
-                            className={`p-4 rounded-2xl bg-base/80 border space-y-3 ${
+                            className={`p-4 rounded-2xl bg-base border space-y-3 ${
                                 isWarn ? 'border-red-500/35' : 'border-divider'
                             }`}
                         >
@@ -283,7 +283,7 @@ const DefenseSpectrumWidget = ({ title, subtitle, highlight = '', examples = [] 
     return (
         <figure
             ref={ref}
-            className="my-7 rounded-3xl bg-surface/95 border border-divider-strong p-5 sm:p-6 shadow-md overflow-hidden"
+            className="my-7 rounded-3xl bg-surface border border-divider-strong p-5 sm:p-6 shadow-md overflow-hidden"
         >
             <figcaption className="mb-5">
                 <div className="inline-flex items-center gap-1.5 text-[11px] font-black tracking-wider uppercase text-ps-blue mb-1">
@@ -306,8 +306,8 @@ const DefenseSpectrumWidget = ({ title, subtitle, highlight = '', examples = [] 
                                 focused
                                     ? 'bg-ps-blue/15 border-ps-blue ring-2 ring-ps-blue/30 -translate-y-1 shadow-md'
                                     : active
-                                        ? 'bg-base/80 border-divider'
-                                        : 'bg-base/40 border-divider/50 opacity-45'
+                                        ? 'bg-base border-divider'
+                                        : 'bg-base border-divider opacity-45'
                             }`}
                             style={{
                                 opacity: visible ? (active ? 1 : 0.45) : 0,
@@ -330,7 +330,7 @@ const DefenseSpectrumWidget = ({ title, subtitle, highlight = '', examples = [] 
                     {examples.map((ex) => {
                         const tierMeta = DEFENSE_TIERS.find((t) => t.key === ex.tier) || DEFENSE_TIERS[2];
                         return (
-                            <div key={ex.name} className="p-3 rounded-xl bg-base/80 border border-divider space-y-1">
+                            <div key={ex.name} className="p-3 rounded-xl bg-base border border-divider space-y-1">
                                 <div className="flex items-center justify-between gap-2">
                                     <span className={`px-1.5 py-0.5 rounded text-[10px] font-black border ${tierMeta.badge}`}>
                                         {ex.tier}급
@@ -356,7 +356,7 @@ const PlusMonthlyWidget = ({ title, subtitle, items = [] }) => {
     return (
         <figure
             ref={ref}
-            className="my-7 rounded-3xl bg-surface/95 border border-divider-strong p-5 sm:p-6 shadow-md overflow-hidden"
+            className="my-7 rounded-3xl bg-surface border border-divider-strong p-5 sm:p-6 shadow-md overflow-hidden"
         >
             <figcaption className="mb-5">
                 <div className="inline-flex items-center gap-1.5 text-[11px] font-black tracking-wider uppercase text-yellow-600 dark:text-yellow-400 mb-1">
@@ -376,7 +376,7 @@ const PlusMonthlyWidget = ({ title, subtitle, items = [] }) => {
                     const savePct = m1 > 0 ? Math.round(((m1 - m12) / m1) * 100) : 0;
 
                     return (
-                        <div key={item.tier} className="p-3.5 sm:p-4 rounded-2xl bg-base/80 border border-divider space-y-2">
+                        <div key={item.tier} className="p-3.5 sm:p-4 rounded-2xl bg-base border border-divider space-y-2">
                             <div className="flex items-center justify-between gap-2">
                                 <span className="text-sm font-black text-primary">{item.tier}</span>
                                 <span className="px-2 py-0.5 rounded-full bg-yellow-500/15 border border-yellow-500/30 text-yellow-700 dark:text-yellow-400 text-[11px] font-black tabular-nums">

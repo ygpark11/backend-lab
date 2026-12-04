@@ -119,7 +119,7 @@ const NoteDetailPage = () => {
                         시그널 노트 목록
                     </Link>
                     {note.highlightStat && (
-                        <span className="px-2.5 py-1 rounded-lg bg-surface/90 border border-divider text-[11px] font-black text-ps-blue tabular-nums whitespace-nowrap">
+                        <span className="px-2.5 py-1 rounded-lg bg-surface border border-divider text-[11px] font-black text-ps-blue tabular-nums whitespace-nowrap">
                             {note.highlightStat}
                         </span>
                     )}
@@ -155,7 +155,7 @@ const NoteDetailPage = () => {
 
                     {/* 에디토리얼 커버 포스터 스트립 */}
                     {gallery.length > 0 && (
-                        <div className="relative rounded-3xl overflow-hidden border border-divider-strong bg-surface/90 shadow-lg">
+                        <div className="relative rounded-3xl overflow-hidden border border-divider-strong bg-surface shadow-lg">
                             <div className="relative h-44 sm:h-56 w-full overflow-hidden flex items-center justify-center gap-3 sm:gap-5 px-4">
                                 <PSGameImage
                                     src={gallery[0]}
@@ -190,7 +190,7 @@ const NoteDetailPage = () => {
                     )}
 
                     {note.summary && (
-                        <div className="p-4 sm:p-5 rounded-2xl bg-surface/95 border border-divider-strong space-y-1.5 shadow-sm">
+                        <div className="p-4 sm:p-5 rounded-2xl bg-surface border border-divider-strong space-y-1.5 shadow-sm">
                             <p className="text-xs font-black tracking-wider uppercase text-ps-blue flex items-center gap-1.5">
                                 <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
                                 핵심 요약

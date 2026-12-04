@@ -192,6 +192,339 @@ function parseBlocks(markdown) {
     return blocks;
 }
 
+const TIER_BADGE_MAP = {
+    S: 'text-slate-700 dark:text-slate-200 border-slate-400/40 bg-slate-500/15',
+    A: 'text-amber-700 dark:text-amber-300 border-amber-500/40 bg-amber-500/15',
+    B: 'text-ps-blue border-ps-blue/35 bg-ps-blue/15',
+    C: 'text-orange-600 dark:text-orange-400 border-orange-500/35 bg-orange-500/15',
+    D: 'text-red-600 dark:text-red-400 border-red-500/35 bg-red-500/15',
+};
+
+function stripMarkdownBold(text) {
+    return (text || '').replace(/\*\*/g, '').trim();
+}
+
+function classifyColumn(header) {
+    const h = stripMarkdownBold(header);
+    if (h === '등급') return 'tier';
+    if (h.includes('메타') || h.includes('유저')) return 'score';
+    if (h.includes('마감')) return 'deadline';
+    if (h.includes('차액') || h.includes('절감액')) return 'savings';
+    if (h.includes('할인율') || h.includes('절감률')) return 'discount';
+    if ((h.includes('정가') || h.includes('일반판')) && !h.includes('할인가')) return 'originalPrice';
+    if (h.includes('할인가') || h.includes('판매가') || h.includes('현재가') || h.includes('12개월')) return 'price';
+    if (h.includes('포인트') || h.includes('비고') || h.includes('전략') || h.includes('행동') || h.includes('특징') || h.includes('해석')) {
+        return 'note';
+    }
+    return 'default';
+}
+
+// 본문/비고 셀 내부의 방어력 등급(S~D급) 및 핵심 키워드 강조
+function renderNoteHighlights(text) {
+    const plain = stripMarkdownBold(text);
+    const pattern = /([SABCD]급|역대 최저가 갱신|역대 최저가 동률)/g;
+    const parts = [];
+    let lastIndex = 0;
+    let match;
+
+    while ((match = pattern.exec(plain)) !== null) {
+        if (match.index > lastIndex) {
+            parts.push(plain.slice(lastIndex, match.index));
+        }
+        const token = match[0];
+        const key = `${match.index}-${token}`;
+        if (/^[SABCD]급$/.test(token)) {
+            const tierKey = token[0];
+            parts.push(
+                <span
+                    key={key}
+                    className={`inline-flex items-center px-1.5 py-0.5 mr-0.5 rounded text-[10px] font-black border align-middle ${TIER_BADGE_MAP[tierKey]}`}
+                >
+                    {token}
+                </span>
+            );
+        } else {
+            parts.push(
+                <span key={key} className="font-bold text-green-600 dark:text-green-400">
+                    {token}
+                </span>
+            );
+        }
+        lastIndex = pattern.lastIndex;
+    }
+
+    if (lastIndex < plain.length) {
+        parts.push(plain.slice(lastIndex));
+    }
+
+    return parts.length > 0 ? parts : plain;
+}
+
+// 표 셀의 컬럼 성격에 맞춰 PS Tracker 아이덴티티 색상·위계 자동 적용
+function renderSemanticCell(cell, colType, colIdx) {
+    const plain = stripMarkdownBold(cell);
+
+    if (colType === 'tier') {
+        const tierMatch = plain.match(/^([SABCD])급(?:\s+(.+))?$/);
+        if (tierMatch) {
+            const [, tierKey] = tierMatch;
+            return (
+                <span
+                    className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-black border whitespace-nowrap ${TIER_BADGE_MAP[tierKey]}`}
+                >
+                    {plain}
+                </span>
+            );
+        }
+    }
+
+    if (colType === 'originalPrice') {
+        const priceMatch = plain.match(/^([0-9,]+원)(?:\s*(.+))?$/);
+        if (priceMatch) {
+            const [, amount, extra] = priceMatch;
+            return (
+                <span className="inline-flex flex-wrap items-center gap-1 whitespace-nowrap">
+                    <span className="text-muted line-through font-medium">{amount}</span>
+                    {extra && <span className="text-[11px] text-muted font-medium">{extra}</span>}
+                </span>
+            );
+        }
+        return <span className="text-muted line-through font-medium whitespace-nowrap">{plain}</span>;
+    }
+
+    if (colType === 'score') {
+        const scoreMatch = plain.match(/^(\d{1,3})\s*\/\s*(\d+(?:\.\d+)?)$/);
+        if (scoreMatch) {
+            const meta = Number(scoreMatch[1]);
+            const user = scoreMatch[2];
+            const metaBadgeClass = meta >= 75
+                ? 'bg-score-green-bg text-score-green-text'
+                : meta >= 50
+                    ? 'bg-score-yellow-bg text-score-yellow-text'
+                    : 'bg-red-500/15 text-red-500';
+            return (
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                    <span className={`px-1.5 py-0.5 rounded font-black text-[11px] leading-none ${metaBadgeClass}`}>
+                        {meta}
+                    </span>
+                    <span className="text-muted text-[11px]">/</span>
+                    <span className="font-bold text-zinc-700 dark:text-zinc-200 text-xs">{user}</span>
+                </span>
+            );
+        }
+    }
+
+    if (colType === 'deadline') {
+        return (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-base border border-divider text-[11px] font-bold text-zinc-700 dark:text-zinc-200 whitespace-nowrap">
+                {plain}
+            </span>
+        );
+    }
+
+    if (colType === 'savings') {
+        return (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-green-500/15 border border-green-500/30 text-green-600 dark:text-green-400 text-xs font-black whitespace-nowrap">
+                {plain}
+            </span>
+        );
+    }
+
+    if (colType === 'price') {
+        const discountInParen = plain.match(/^(.*?)\s*\((-\d+%)\)\s*$/);
+        if (discountInParen) {
+            const [, pricePart, discountPart] = discountInParen;
+            const editionSplit = pricePart.match(/^(디럭스|얼티밋|컴플리트|디렉터스\s*컷)\s+(.+)$/);
+            return (
+                <span className="inline-flex flex-wrap items-center gap-1.5">
+                    {editionSplit ? (
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                            <span className="text-[11px] font-bold text-secondary">{editionSplit[1]}</span>
+                            <span className="font-black text-primary">{editionSplit[2]}</span>
+                        </span>
+                    ) : (
+                        <span className="font-black text-primary whitespace-nowrap">{pricePart}</span>
+                    )}
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-ps-blue/15 border border-ps-blue/30 text-ps-blue text-[11px] font-black leading-tight whitespace-nowrap">
+                        {discountPart}
+                    </span>
+                </span>
+            );
+        }
+        return <span className="font-black text-primary whitespace-nowrap">{plain}</span>;
+    }
+
+    if (colType === 'discount') {
+        const pctMatch = plain.match(/^(.*?)(-\d+%|\d+(?:\.\d+)?%\s*절감)(.*)$/);
+        if (pctMatch) {
+            const [, before, badge, after] = pctMatch;
+            return (
+                <span className="inline-flex flex-wrap items-center gap-1.5">
+                    {before.trim() && <span className="text-xs text-secondary">{before.trim()}</span>}
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-ps-blue/15 border border-ps-blue/30 text-ps-blue text-[11px] font-black leading-tight whitespace-nowrap">
+                        {badge}
+                    </span>
+                    {after.trim() && <span className="text-[11px] text-muted">{after.trim()}</span>}
+                </span>
+            );
+        }
+        return <span className="font-bold text-secondary whitespace-nowrap">{plain}</span>;
+    }
+
+    if (colType === 'note') {
+        const isBoldAll = cell.trim().startsWith('**') && cell.trim().endsWith('**');
+        return (
+            <span className={isBoldAll ? 'font-bold text-primary' : 'text-zinc-700 dark:text-zinc-200'}>
+                {renderNoteHighlights(cell)}
+            </span>
+        );
+    }
+
+    if (colIdx === 0) {
+        return <span className="font-black text-primary">{plain}</span>;
+    }
+
+    return renderInline(cell);
+}
+
+const NoteTable = ({ headers, rows }) => {
+    const colTypes = headers.map((h) => classifyColumn(h));
+    const origPriceIdx = colTypes.indexOf('originalPrice');
+    const priceIdx = colTypes.indexOf('price');
+    const hasDealPriceHero = origPriceIdx > 0 && priceIdx > 0;
+
+    return (
+        <div className="my-1">
+            {/* 모바일(< sm): 가로 스크롤·타이틀 쪼개짐 없는 세로 카드 리스트 */}
+            <div className="sm:hidden space-y-2.5 tabular-nums">
+                {rows.map((row, rIdx) => {
+                    const remainingCols = headers
+                        .map((header, cIdx) => ({
+                            header: stripMarkdownBold(header),
+                            cell: row[cIdx] ?? '',
+                            colType: colTypes[cIdx],
+                            cIdx,
+                        }))
+                        .filter(({ cIdx }) => {
+                            if (cIdx === 0) return false;
+                            if (hasDealPriceHero && (cIdx === origPriceIdx || cIdx === priceIdx)) return false;
+                            return true;
+                        });
+
+                    const shortCols = remainingCols.filter(
+                        ({ colType, cell }) => colType !== 'note' && stripMarkdownBold(cell).length <= 22
+                    );
+                    const longCols = remainingCols.filter(
+                        ({ colType, cell }) => colType === 'note' || stripMarkdownBold(cell).length > 22
+                    );
+
+                    return (
+                        <div
+                            key={rIdx}
+                            className="rounded-2xl bg-surface border border-divider-strong p-3.5 shadow-sm space-y-2.5 relative overflow-hidden"
+                        >
+                            <div className="h-0.5 w-full absolute top-0 left-0 bg-gradient-to-r from-ps-blue/80 via-cyan-400/40 to-transparent" />
+
+                            {/* 카드 헤더: 1열 타이틀 풀폭 */}
+                            <div className="text-sm font-black text-primary leading-snug pt-0.5">
+                                {renderSemanticCell(row[0] ?? '', colTypes[0], 0)}
+                            </div>
+
+                            {/* 딜 표 전용 가격 스트립 (정가 취소선 -> 할인가 + 할인율 배지) */}
+                            {hasDealPriceHero && (
+                                <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 py-2 px-3 rounded-xl bg-base border border-divider">
+                                    <span className="text-xs">
+                                        {renderSemanticCell(row[origPriceIdx] ?? '', 'originalPrice', origPriceIdx)}
+                                    </span>
+                                    <span className="text-sm">
+                                        {renderSemanticCell(row[priceIdx] ?? '', 'price', priceIdx)}
+                                    </span>
+                                </div>
+                            )}
+
+                            {/* 짧은 메타 항목 2열 그리드 */}
+                            {shortCols.length > 0 && (
+                                <dl className="grid grid-cols-2 gap-x-3 gap-y-2 pt-0.5">
+                                    {shortCols.map(({ header, cell, colType, cIdx }) => (
+                                        <div key={cIdx} className="space-y-0.5 min-w-0">
+                                            <dt className="text-[10px] font-bold text-muted">{header}</dt>
+                                            <dd className="text-xs leading-5">
+                                                {renderSemanticCell(cell, colType, cIdx)}
+                                            </dd>
+                                        </div>
+                                    ))}
+                                </dl>
+                            )}
+
+                            {/* 핵심 포인트·비고·전략 등 긴 설명은 풀폭 */}
+                            {longCols.length > 0 && (
+                                <div className="space-y-1.5 pt-2 border-t border-divider">
+                                    {longCols.map(({ header, cell, colType, cIdx }) => (
+                                        <div key={cIdx} className="space-y-0.5">
+                                            <p className="text-[10px] font-bold text-muted">{header}</p>
+                                            <p className="text-xs leading-5">
+                                                {renderSemanticCell(cell, colType, cIdx)}
+                                            </p>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    );
+                })}
+            </div>
+
+            {/* 태블릿·PC(sm:+): 정보 위계 및 Identity 컬러가 반영된 비교 표 */}
+            <div className="hidden sm:block overflow-x-auto rounded-2xl border border-divider-strong bg-surface shadow-sm">
+                <div className="h-0.5 w-full bg-gradient-to-r from-ps-blue via-cyan-400/60 to-transparent" />
+                <table className="w-full text-left border-collapse text-xs sm:text-[13px] tabular-nums">
+                    <thead>
+                        <tr className="border-b border-divider-strong bg-base">
+                            {headers.map((header, hIdx) => (
+                                <th
+                                    key={hIdx}
+                                    className="px-3.5 py-3 font-black text-[11px] tracking-wide text-secondary whitespace-nowrap"
+                                >
+                                    {renderInline(header)}
+                                </th>
+                            ))}
+                        </tr>
+                    </thead>
+                    <tbody className="divide-y divide-divider">
+                        {rows.map((row, rIdx) => (
+                            <tr
+                                key={rIdx}
+                                className="odd:bg-transparent even:bg-black/[0.02] dark:even:bg-white/[0.02] hover:bg-surface-hover transition-colors"
+                            >
+                                {row.map((cell, cIdx) => {
+                                    const colType = colTypes[cIdx];
+                                    const isCompactCol =
+                                        colType === 'originalPrice' ||
+                                        colType === 'score' ||
+                                        colType === 'deadline' ||
+                                        colType === 'savings' ||
+                                        colType === 'tier';
+
+                                    return (
+                                        <td
+                                            key={cIdx}
+                                            className={`px-3.5 py-3 align-middle leading-5 ${
+                                                isCompactCol ? 'whitespace-nowrap' : ''
+                                            } ${cIdx === 0 ? 'font-bold text-primary' : 'text-secondary'}`}
+                                        >
+                                            {renderSemanticCell(cell, colType, cIdx)}
+                                        </td>
+                                    );
+                                })}
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    );
+};
+
 const NoteMarkdown = ({ content }) => {
     const blocks = parseBlocks(content || '');
 
@@ -212,7 +545,7 @@ const NoteMarkdown = ({ content }) => {
                     return (
                         <h2
                             key={idx}
-                            className="pt-6 text-xl sm:text-2xl font-black tracking-tight text-primary border-t border-divider/60 first:border-t-0 first:pt-0 flex items-center gap-2.5"
+                            className="pt-6 text-xl sm:text-2xl font-black tracking-tight text-primary border-t border-divider-strong first:border-t-0 first:pt-0 flex items-center gap-2.5"
                         >
                             <span className="w-1 h-5 rounded-full bg-ps-blue shrink-0" aria-hidden="true" />
                             <span>{renderInline(block.text)}</span>
@@ -232,7 +565,7 @@ const NoteMarkdown = ({ content }) => {
                     return (
                         <blockquote
                             key={idx}
-                            className="p-4 sm:p-5 rounded-2xl bg-surface/90 border border-divider-strong border-l-4 border-l-ps-blue space-y-1.5 text-sm leading-7 text-primary/90 shadow-sm"
+                            className="p-4 sm:p-5 rounded-2xl bg-surface border border-divider-strong border-l-4 border-l-ps-blue space-y-1.5 text-sm leading-7 text-primary shadow-sm"
                         >
                             {block.lines.map((qLine, qIdx) => (
                                 <p key={qIdx}>{renderInline(qLine)}</p>
@@ -242,49 +575,7 @@ const NoteMarkdown = ({ content }) => {
                 }
 
                 if (block.type === 'table') {
-                    return (
-                        <div key={idx} className="space-y-1.5">
-                            <div className="overflow-x-auto rounded-2xl border border-divider-strong bg-surface/95 shadow-sm">
-                                <div className="h-0.5 w-full bg-gradient-to-r from-ps-blue via-cyan-400/60 to-transparent" />
-                                <table className="w-full min-w-[460px] text-left border-collapse text-xs sm:text-sm tabular-nums">
-                                    <thead>
-                                        <tr className="border-b border-divider bg-base/80">
-                                            {block.headers.map((header, hIdx) => (
-                                                <th
-                                                    key={hIdx}
-                                                    className="px-3.5 sm:px-4 py-3 font-black text-[11px] sm:text-xs tracking-wide text-primary whitespace-nowrap"
-                                                >
-                                                    {renderInline(header)}
-                                                </th>
-                                            ))}
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-divider/60">
-                                        {block.rows.map((row, rIdx) => (
-                                            <tr
-                                                key={rIdx}
-                                                className="odd:bg-transparent even:bg-base/35 hover:bg-surface-hover/70 transition-colors"
-                                            >
-                                                {row.map((cell, cIdx) => (
-                                                    <td
-                                                        key={cIdx}
-                                                        className={`px-3.5 sm:px-4 py-3 align-top leading-6 ${
-                                                            cIdx === 0 ? 'font-bold text-primary' : 'text-secondary'
-                                                        }`}
-                                                    >
-                                                        {renderInline(cell)}
-                                                    </td>
-                                                ))}
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                            <p className="sm:hidden text-[11px] font-bold text-muted text-right pr-1">
-                                표를 좌우로 밀어 전체 항목을 확인할 수 있습니다
-                            </p>
-                        </div>
-                    );
+                    return <NoteTable key={idx} headers={block.headers} rows={block.rows} />;
                 }
 
                 if (block.type === 'ul') {

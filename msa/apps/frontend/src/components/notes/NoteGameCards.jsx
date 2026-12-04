@@ -124,7 +124,7 @@ const NoteGameCards = ({ gameIds = [] }) => {
                                 state={{ background: location, preview }}
                                 className="group flex items-center gap-3.5 p-3 rounded-2xl bg-surface border border-divider hover:border-ps-blue/50 hover:bg-surface-hover transition-all active:scale-[0.99]"
                             >
-                                <div className="w-16 h-20 rounded-xl overflow-hidden bg-base shrink-0 border border-divider/60">
+                                <div className="w-16 h-20 rounded-xl overflow-hidden bg-base shrink-0 border border-divider">
                                     <PSGameImage
                                         src={game.imageUrl}
                                         alt={cleanTitle(game.title)}

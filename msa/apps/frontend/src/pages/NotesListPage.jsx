@@ -27,8 +27,8 @@ const NoteCoverVisual = ({ note, featured = false }) => {
     return (
         <div className={`relative overflow-hidden bg-base shrink-0 ${
             featured
-                ? 'aspect-[16/9] lg:aspect-auto lg:h-full lg:min-h-[280px] rounded-2xl border border-divider/80'
-                : 'aspect-[16/9] border-b border-divider/80'
+                ? 'aspect-[16/9] lg:aspect-auto lg:h-full lg:min-h-[280px] rounded-2xl border border-divider'
+                : 'aspect-[16/9] border-b border-divider'
         }`}>
             {/* 앰비언트 배경 블러 */}
             <PSGameImage
@@ -175,7 +175,7 @@ const NotesListPage = () => {
 
                 {/* 대표 노트 (2열 에디토리얼 히어로 카드) */}
                 {featuredNote && (
-                    <article className="group relative rounded-3xl bg-surface/95 border border-divider-strong hover:border-ps-blue/60 p-4 sm:p-6 shadow-md hover:shadow-2xl transition-all duration-300 overflow-hidden">
+                    <article className="group relative rounded-3xl bg-surface border border-divider-strong hover:border-ps-blue/60 p-4 sm:p-6 shadow-md hover:shadow-2xl transition-all duration-300 overflow-hidden">
                         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-stretch">
                             <div className="lg:col-span-5">
                                 <NoteCoverVisual note={featuredNote} featured />
@@ -211,7 +211,7 @@ const NotesListPage = () => {
                                     </p>
                                 </div>
 
-                                <div className="mt-5 flex items-center justify-between gap-3 pt-4 border-t border-divider/60">
+                                <div className="mt-5 flex items-center justify-between gap-3 pt-4 border-t border-divider">
                                     <div className="flex flex-wrap gap-1.5">
                                         {featuredNote.tags.slice(0, 4).map((tag) => (
                                             <span key={tag} className="text-[11px] font-bold text-muted bg-base border border-divider px-2 py-0.5 rounded-md">
@@ -233,7 +233,7 @@ const NotesListPage = () => {
                     {gridNotes.map((note) => (
                         <article
                             key={note.slug}
-                            className="group relative flex flex-col rounded-2xl bg-surface/95 border border-divider hover:border-ps-blue/50 overflow-hidden shadow-sm hover:-translate-y-1 hover:shadow-xl transition-all duration-300 transform-gpu"
+                            className="group relative flex flex-col rounded-2xl bg-surface border border-divider hover:border-ps-blue/50 overflow-hidden shadow-sm hover:-translate-y-1 hover:shadow-xl transition-all duration-300 transform-gpu"
                         >
                             <NoteCoverVisual note={note} />
 
@@ -258,7 +258,7 @@ const NotesListPage = () => {
                                     </p>
                                 </div>
 
-                                <div className="mt-4 pt-3.5 border-t border-divider/60 flex items-center justify-between gap-2">
+                                <div className="mt-4 pt-3.5 border-t border-divider flex items-center justify-between gap-2">
                                     <div className="flex flex-wrap gap-1.5 min-w-0">
                                         {note.tags.slice(0, 3).map((tag) => (
                                             <span key={tag} className="text-[11px] font-bold text-muted truncate">
