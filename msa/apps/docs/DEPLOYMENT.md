@@ -99,7 +99,7 @@ RUN npm run build
 
 ### 🛡️ 신뢰성 중심 배포 & CI/CD 최적화 (Reliability-First & Cached CI/CD)
 기존에는 빌드 속도를 위해 테스트를 생략(`-x test`)했으나, 안정성 확보를 위해 **배포 전 테스트 수행과 배포 후 헬스체크 검증을 의무화**했습니다.
-- **테스트 게이트**: CI 파이프라인의 독립 스텝(`Run Tests`)에서 `./gradlew test`가 수행됩니다 (Gradle 9.2.1 + Java 25 툴체인, Spring Boot 4.1.2). 테스트 실패 시(Red) 이후 빌드·배포 단계가 즉시 중단됩니다.
+- **테스트 게이트**: CI 파이프라인의 독립 스텝(`Run Tests`)에서 `./gradlew test`가 수행됩니다 (Gradle 9.2.1 + Java 25 툴체인, Spring Boot 4.1.3). 테스트 실패 시(Red) 이후 빌드·배포 단계가 즉시 중단됩니다.
 - **Layered JAR & 빌드 캐시**:
   - `catalog-service` 이미지는 `eclipse-temurin:25-jdk-noble` 빌더에서 `./gradlew bootJar` 후 `extract --layers --launcher`로 의존성·로더·애플리케이션 레이어를 분리해 `eclipse-temurin:25-jre-noble` 런타임에 복사합니다.
   - `deploy-brain.yml`과 `deploy-face.yml` 모두 `actions/cache@v4` 및 `docker/build-push-action@v6`의 GitHub Actions Buildx 캐시(`cache-from/to: type=gha,mode=max`, `scope=brain` / `scope=face`)를 적용해 재빌드 시간을 단축했습니다.

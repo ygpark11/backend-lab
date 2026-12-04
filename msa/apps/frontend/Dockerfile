@@ -44,7 +44,8 @@ RUN npm run build
 FROM nginx:alpine
 ENV TZ=Asia/Seoul
 
-RUN apk add --no-cache tzdata && \
+RUN apk upgrade --no-cache && \
+    apk add --no-cache tzdata && \
     cp /usr/share/zoneinfo/$TZ /etc/localtime && \
     echo $TZ > /etc/timezone
 

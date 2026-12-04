@@ -12,6 +12,7 @@ RUN apt-get update && apt-get install -y \
     curl \
     vim \
     tzdata \
+    && apt-get install -y --no-install-recommends --only-upgrade openssl libssl3 \
     && ln -fs /usr/share/zoneinfo/Asia/Seoul /etc/localtime \
     && dpkg-reconfigure -f noninteractive tzdata \
     && rm -rf /var/lib/apt/lists/*
