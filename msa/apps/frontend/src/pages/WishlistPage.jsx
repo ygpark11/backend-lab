@@ -264,8 +264,8 @@ const WishlistPage = () => {
 
             {/* Aurora 배경 + PS 심볼 워터마크 */}
             <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-                <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-pink-500/5 rounded-full blur-[120px] md:animate-[pulse_9s_ease-in-out_infinite]" />
-                <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] bg-ps-blue/5 rounded-full blur-[100px] md:animate-[pulse_11s_ease-in-out_infinite]" />
+                <div className="hidden md:block absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-pink-500/5 rounded-full blur-[120px]" />
+                <div className="hidden md:block absolute bottom-1/4 right-1/4 w-[400px] h-[400px] bg-ps-blue/5 rounded-full blur-[100px]" />
                 <div className="absolute top-20 right-10 flex gap-8 rotate-12 scale-150 opacity-[0.02] dark:opacity-[0.03] text-primary">
                     <Triangle className="w-40 h-40 stroke-[2px]" />
                     <Heart className="w-40 h-40 stroke-[2px]" />
@@ -280,7 +280,7 @@ const WishlistPage = () => {
 
                         <div className="flex items-center gap-5 relative z-10">
                             <div className="bg-[var(--bento-pink-from)] border border-[color:var(--bento-pink-border)] p-3.5 rounded-xl shadow-sm group-hover:scale-110 transition-transform">
-                                <Heart className="w-7 h-7 text-pink-600 dark:text-pink-500 fill-current animate-pulse-slow drop-shadow-sm" />
+                                <Heart className="w-7 h-7 text-pink-600 dark:text-pink-500 fill-current drop-shadow-sm" />
                             </div>
                             <div className="flex flex-col">
                                     <span className="text-pink-600 dark:text-pink-500 text-[10px] font-bold uppercase tracking-widest flex items-center gap-1.5 mb-0.5">
@@ -382,10 +382,7 @@ const WishlistPage = () => {
                                         : 'bg-[var(--bento-green-from)] text-green-600 dark:text-green-400 border-[color:var(--bento-green-border)] hover:border-[color:var(--bento-green-border-hover)] hover:[box-shadow:var(--bento-green-shadow)]'
                             }`}
                         >
-                            {activeFilter !== 'buyNowNew' && buyNowNewGames.length > 0 && (
-                                <div className="absolute inset-0 animate-shimmer bg-gradient-to-r from-transparent via-white/25 to-transparent pointer-events-none" />
-                            )}
-                            <Flame className={`relative z-10 w-3.5 h-3.5 ${activeFilter !== 'buyNowNew' && buyNowNewGames.length > 0 ? 'animate-pulse' : ''}`} />
+                            <Flame className="relative z-10 w-3.5 h-3.5" />
                             <span className="relative z-10">역대최저 갱신만</span>
                             {buyNowNewGames.length > 0 && (
                                 <span className={`relative z-10 font-black px-1.5 py-0.5 rounded-full ${
@@ -465,7 +462,7 @@ const WishlistPage = () => {
                                     {(isNew || isLastCall || isClosing) && (
                                         <div className="absolute top-2 left-2 z-10 flex flex-col items-start gap-1">
                                             {isNew && <span className="bg-green-500 text-black text-[10px] font-black px-1.5 py-0.5 rounded shadow-lg">NEW</span>}
-                                            {isLastCall && <span className="bg-gradient-to-r from-red-600 to-orange-500 text-white text-[10px] font-black px-2 py-0.5 rounded shadow-lg animate-pulse flex items-center gap-1"><Timer className="w-3 h-3" /> 막차!</span>}
+                                            {isLastCall && <span className="bg-gradient-to-r from-red-600 to-orange-500 text-white text-[10px] font-black px-2 py-0.5 rounded shadow-lg flex items-center gap-1"><Timer className="w-3 h-3" /> 막차!</span>}
                                             {isClosing && <span className="bg-red-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded shadow-lg">마감 임박</span>}
                                         </div>
                                     )}
@@ -474,8 +471,8 @@ const WishlistPage = () => {
 
                                     <button
                                         onClick={(e) => handleToggleCompare(e, game)}
-                                        className={`absolute bottom-10 right-2 p-2 rounded-full transition-all transform hover:scale-110 shadow-lg z-20 backdrop-blur-sm border
-                                            ${isSelectedForCompare ? 'bg-ps-blue text-white border-ps-blue shadow-[0_0_15px_rgba(0,67,156,0.8)]' : 'bg-black/60 text-gray-300 border-gray-500/50 hover:bg-ps-blue/80 hover:text-white hover:border-ps-blue'}`}
+                                        className={`absolute bottom-10 right-2 p-2 rounded-full transition-all transform hover:scale-110 shadow-lg z-20 border
+                                            ${isSelectedForCompare ? 'bg-ps-blue text-white border-ps-blue shadow-[0_0_15px_rgba(0,67,156,0.8)]' : 'bg-black/75 text-gray-300 border-gray-500/50 hover:bg-ps-blue/80 hover:text-white hover:border-ps-blue'}`}
                                         title="VS 비교함에 담기"
                                     >
                                         {isSelectedForCompare ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
@@ -483,7 +480,7 @@ const WishlistPage = () => {
 
                                     {game.discountRate > 0 && <span className="absolute bottom-2 right-2 bg-ps-blue text-white text-xs font-bold px-2 py-1 rounded shadow-md z-10">-{game.discountRate}%</span>}
                                     {game.inCatalog && (
-                                        <span className="absolute bottom-2 left-2 bg-yellow-400 text-black text-[10px] font-black px-1.5 py-0.5 rounded shadow-[0_0_10px_rgba(250,204,21,0.6)] z-10 flex items-center gap-1 animate-pulse-slow">
+                                        <span className="absolute bottom-2 left-2 bg-yellow-400 text-black text-[10px] font-black px-1.5 py-0.5 rounded shadow-[0_0_10px_rgba(250,204,21,0.6)] z-10 flex items-center gap-1">
                                             <Gamepad2 className="w-3 h-3 fill-black" /> EXTRA
                                         </span>
                                     )}
@@ -629,7 +626,7 @@ const WishlistPage = () => {
 
                 {/* 하단 플로팅 버튼 영역 */}
                 <div className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-40 transition-transform duration-300 ease-in-out ${(isFloatingVisible && compareList.length === 0) ? 'translate-y-0' : 'translate-y-32'}`}>
-                    <div className="flex items-center gap-2 bg-glass backdrop-blur-md md:backdrop-blur-xl border border-divider p-2 pl-4 rounded-full shadow-glow">
+                    <div className="flex items-center gap-2 bg-glass backdrop-blur-md border border-divider p-2 pl-4 rounded-full shadow-glow">
 
                         <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="group flex items-center justify-center w-10 h-10 rounded-full hover:bg-surface-hover transition-all" title="맨 위로">
                             <Triangle className="w-5 h-5 text-green-500 fill-green-500 drop-shadow-[0_0_5px_rgba(74,222,128,0.5)] group-hover:-translate-y-1 transition-transform" />
@@ -665,11 +662,11 @@ const WishlistPage = () => {
                 </div>
 
                 <div className={`fixed inset-x-0 bottom-0 z-50 transition-transform duration-500 ease-in-out ${compareList.length > 0 ? 'translate-y-0' : 'translate-y-full'}`}>
-                    <div className="bg-base/85 dark:bg-black/70 backdrop-blur-md md:backdrop-blur-xl border-t border-[color:var(--bento-blue-border)] shadow-[0_-10px_30px_rgba(0,0,0,0.3)] pb-safe pt-4 px-6 md:px-10">
+                    <div className="bg-glass backdrop-blur-md border-t border-[color:var(--bento-blue-border)] shadow-[0_-10px_30px_rgba(0,0,0,0.3)] pb-safe pt-4 px-6 md:px-10">
                         <div className="max-w-4xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 pb-4">
                             <div className="flex items-center gap-4">
                                 <div className="flex items-center gap-2">
-                                    <Scale className="w-5 h-5 text-ps-blue animate-pulse" />
+                                    <Scale className="w-5 h-5 text-ps-blue" />
                                     <span className="font-black text-primary text-sm tracking-widest uppercase">VS Mode</span>
                                 </div>
                                 <div className="flex gap-2">

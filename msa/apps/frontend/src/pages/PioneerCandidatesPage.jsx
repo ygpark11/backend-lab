@@ -310,9 +310,9 @@ const PioneerCandidatesPage = () => {
 
             {/* 배경 오로라 이펙트 */}
             <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-base">
-                <div className="absolute inset-0 z-20 opacity-60">
-                    <div className="absolute top-[10%] left-[10%] w-[60%] h-[60%] bg-blue-600/20 rounded-full blur-[80px] md:animate-[pulse_10s_ease-in-out_infinite]"></div>
-                    <div className="absolute bottom-[10%] right-[10%] w-[50%] h-[50%] bg-cyan-500/20 rounded-full blur-[80px] md:animate-[pulse_8s_ease-in-out_infinite]"></div>
+                <div className="hidden md:block absolute inset-0 z-20 opacity-60">
+                    <div className="absolute top-[10%] left-[10%] w-[60%] h-[60%] bg-blue-600/20 rounded-full blur-[80px]"></div>
+                    <div className="absolute bottom-[10%] right-[10%] w-[50%] h-[50%] bg-cyan-500/20 rounded-full blur-[80px]"></div>
                 </div>
             </div>
 

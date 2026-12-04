@@ -44,36 +44,36 @@ const GameCard = ({ game, isLatestMonth, benefitType }) => {
     if (isGhost) {
         return (
             <article
-                className="group/card relative overflow-hidden rounded-2xl bg-surface/60 backdrop-blur-xl border border-divider/60 flex flex-col justify-between p-3.5 sm:p-4 cursor-default transition-all duration-300"
+                className="group/card relative overflow-hidden rounded-2xl bg-surface border border-divider flex flex-col justify-between p-3.5 sm:p-4 cursor-default transition-colors duration-300"
             >
                 <div className="flex flex-col gap-3">
                     {/* 16:9 썸네일 + 반투명 틴트 및 자물쇠 오버레이 */}
-                    <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-base border border-divider/50 shrink-0">
+                    <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-base border border-divider shrink-0">
                         <PSGameImage
                             src={game.imageUrl}
                             alt={game.title}
                             width={640}
                             className="w-full h-full object-cover filter brightness-[0.7] contrast-[0.9]"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-surface/90 via-black/40 to-transparent"></div>
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/40 to-transparent"></div>
 
                         {/* 중앙 자물쇠 칩 */}
                         <div className="absolute inset-0 flex items-center justify-center">
-                            <div className="w-10 h-10 rounded-2xl bg-black/60 backdrop-blur-md border border-white/10 flex items-center justify-center text-white/80 shadow-lg">
+                            <div className="w-10 h-10 rounded-2xl bg-black/75 border border-white/10 flex items-center justify-center text-white/80 shadow-lg">
                                 <Lock className="w-4 h-4 text-white/70" />
                             </div>
                         </div>
 
                         {/* 상태 뱃지 */}
-                        <span className="absolute bottom-2 left-2 text-[9px] sm:text-[10px] font-bold text-yellow-400/90 flex items-center gap-1 bg-black/80 backdrop-blur-md px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md border border-yellow-500/20 whitespace-nowrap shadow-sm">
-                            <span className="w-1.5 h-1.5 rounded-full bg-yellow-400 animate-pulse shrink-0"></span>
+                        <span className="absolute bottom-2 left-2 text-[9px] sm:text-[10px] font-bold text-yellow-400/90 flex items-center gap-1 bg-black/80 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md border border-yellow-500/20 whitespace-nowrap shadow-sm">
+                            <span className="w-1.5 h-1.5 rounded-full bg-yellow-400 shrink-0"></span>
                             <span>데이터 수집 대기</span>
                         </span>
                     </div>
 
                     {/* 실제 게임 타이틀 및 미추적 안내 */}
                     <div>
-                        <h3 className="font-black text-sm sm:text-base leading-snug line-clamp-2 break-keep text-primary/80">
+                        <h3 className="font-black text-sm sm:text-base leading-snug line-clamp-2 break-keep text-primary opacity-80">
                             {game.title}
                         </h3>
                         <p className="text-xs text-secondary mt-1.5 flex items-center gap-1.5 font-medium break-keep">
@@ -84,11 +84,11 @@ const GameCard = ({ game, isLatestMonth, benefitType }) => {
                 </div>
 
                 {/* 카드 푸터 */}
-                <div className="mt-3 sm:mt-3.5 pt-3 flex items-center justify-between border-t border-divider/60 gap-2">
+                <div className="mt-3 sm:mt-3.5 pt-3 flex items-center justify-between border-t border-divider gap-2">
                     <span className="px-2 py-0.5 rounded bg-surface-hover text-secondary text-[9px] sm:text-[10px] font-bold uppercase tracking-wider shrink-0">
                         UNTRACKED
                     </span>
-                    <span className="text-xs font-semibold text-secondary/60 flex items-center gap-1 shrink-0">
+                    <span className="text-xs font-semibold text-muted flex items-center gap-1 shrink-0">
                         <span>추적 대기 타이틀</span>
                     </span>
                 </div>
@@ -101,8 +101,8 @@ const GameCard = ({ game, isLatestMonth, benefitType }) => {
             to={`/games/${game.gameId}`}
             state={{ background: location }}
             className={`
-                group/card relative overflow-hidden rounded-2xl bg-surface/80 backdrop-blur-xl border flex flex-col justify-between p-3.5 sm:p-4 cursor-pointer
-                transition-all duration-300
+                group/card relative overflow-hidden rounded-2xl bg-surface border flex flex-col justify-between p-3.5 sm:p-4 cursor-pointer
+                transition-transform duration-300
                 ${isLatestMonth
                     ? 'border-divider hover:border-emerald-500/60 hover:shadow-[0_0_25px_rgba(52,211,153,0.18)] hover:-translate-y-1'
                     : 'border-divider hover:border-ps-blue/50 hover:shadow-[0_0_20px_rgba(0,112,209,0.15)] hover:-translate-y-1'
@@ -111,7 +111,7 @@ const GameCard = ({ game, isLatestMonth, benefitType }) => {
         >
             <div className="flex flex-col gap-3">
                 {/* 16:9 와이드 시네마틱 썸네일 (HUD 태그를 걷어내어 순수한 포스터 비주얼 강조) */}
-                <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-base border border-divider/50 shrink-0">
+                <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-base border border-divider shrink-0">
                     <PSGameImage
                         src={game.imageUrl}
                         alt={game.title}
@@ -156,16 +156,16 @@ const GameCard = ({ game, isLatestMonth, benefitType }) => {
 
 // --- 서브 컴포넌트 2: 스켈레톤 UI ---
 const SkeletonMonth = () => (
-    <div className="flex flex-col lg:flex-row gap-4 sm:gap-6 lg:gap-10 relative animate-pulse mb-12">
+    <div className="flex flex-col lg:flex-row gap-4 sm:gap-6 lg:gap-10 relative mb-12">
         <div className="lg:w-[170px] flex-shrink-0">
             <div className="w-32 h-10 rounded-2xl bg-surface border border-divider"></div>
         </div>
         <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
             {[1, 2, 3].map(i => (
                 <div key={i} className="rounded-2xl bg-surface border border-divider flex flex-col p-4 gap-3 shadow-lg">
-                    <div className="aspect-video bg-surface-hover rounded-xl border border-divider/50"></div>
-                    <div className="w-3/4 h-4 bg-surface-hover rounded mt-1"></div>
-                    <div className="w-1/2 h-3 bg-surface-hover rounded"></div>
+                    <div className="aspect-video bg-[var(--color-shimmer)] rounded-xl border border-divider"></div>
+                    <div className="w-3/4 h-4 bg-[var(--color-shimmer)] rounded mt-1"></div>
+                    <div className="w-1/2 h-3 bg-[var(--color-shimmer)] rounded"></div>
                 </div>
             ))}
         </div>
@@ -294,7 +294,7 @@ const MonthlyGamesArchivePage = () => {
                                 </span>
                             </div>
                             <span className="text-[10px] sm:text-[11px] font-bold text-secondary flex items-center gap-1.5 whitespace-nowrap">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping shrink-0"></span>
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
                                 LIVE TIMELINE
                             </span>
                         </div>
@@ -401,10 +401,7 @@ const MonthlyGamesArchivePage = () => {
                                                         : `border-divider ${shapeConfig.border} group-hover/month:${shapeConfig.glow}`
                                                 }`}>
                                                     {isLatest ? (
-                                                        <>
-                                                            <Triangle className="w-5 h-5 text-emerald-400 fill-emerald-400" />
-                                                            <span className="absolute inset-0 rounded-2xl bg-emerald-400/20 animate-ping opacity-75 pointer-events-none"></span>
-                                                        </>
+                                                        <Triangle className="w-5 h-5 text-emerald-400 fill-emerald-400" />
                                                     ) : (
                                                         <ShapeIcon className={`w-5 h-5 stroke-[2.5px] transition-colors ${shapeConfig.color}`} />
                                                     )}
@@ -422,7 +419,7 @@ const MonthlyGamesArchivePage = () => {
                                                     <div className="flex items-center gap-1.5">
                                                         {isLatest ? (
                                                             <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-black flex items-center gap-1 whitespace-nowrap">
-                                                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                                                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
                                                                 <span>{isEssential ? '현재 수령 가능' : '신규 라인업'}</span>
                                                             </span>
                                                         ) : (
@@ -469,7 +466,7 @@ const MonthlyGamesArchivePage = () => {
                         )}
 
                         {!hasNext && pages.length > 0 && (
-                            <div className="text-center text-secondary text-xs sm:text-sm font-bold mt-8 sm:mt-10 p-5 sm:p-6 bg-surface/60 backdrop-blur-md border border-divider rounded-3xl animate-fadeIn max-w-md mx-auto flex flex-col items-center gap-2 shadow-sm">
+                            <div className="text-center text-secondary text-xs sm:text-sm font-bold mt-8 sm:mt-10 p-5 sm:p-6 bg-surface border border-divider rounded-3xl animate-fadeIn max-w-md mx-auto flex flex-col items-center gap-2 shadow-sm">
                                 <div className="w-8 h-8 rounded-full bg-ps-blue/10 flex items-center justify-center text-ps-blue mb-1 shrink-0">
                                     <Circle className="w-4 h-4 stroke-[3]" />
                                 </div>
@@ -485,7 +482,7 @@ const MonthlyGamesArchivePage = () => {
                     </div>
 
                     {/* 월간 게임 vs 게임 카탈로그 이용 가이드 */}
-                    <section className="mt-6 rounded-3xl bg-surface/90 border border-divider p-6 sm:p-8 space-y-5 break-keep">
+                    <section className="mt-6 rounded-3xl bg-surface border border-divider p-6 sm:p-8 space-y-5 break-keep">
                         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                             <div>
                                 <p className="text-xs font-bold tracking-wider uppercase text-muted">PS Plus Archive Guide</p>

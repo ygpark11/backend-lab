@@ -145,9 +145,9 @@ const PsPlusPricingPage = () => {
 
             {/* 🌌 PS-Signal 고유 브랜드 오로라 (PS Blue & PS Plus Gold) */}
             <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-                <div className="absolute top-[-10%] left-[-5%] w-[50vw] h-[50vh] rounded-full bg-blue-500/10 dark:bg-blue-600/15 blur-[120px] pointer-events-none transition-colors duration-500" />
-                <div className="absolute top-[25%] right-[-5%] w-[45vw] h-[45vh] rounded-full bg-yellow-500/10 dark:bg-yellow-500/15 blur-[130px] pointer-events-none transition-colors duration-500" />
-                <div className="absolute bottom-[-10%] left-[20%] w-[50vw] h-[50vh] rounded-full bg-ps-blue/5 dark:bg-ps-blue/10 blur-[120px] pointer-events-none transition-colors duration-500" />
+                <div className="hidden md:block absolute top-[-10%] left-[-5%] w-[50vw] h-[50vh] rounded-full bg-blue-500/10 dark:bg-blue-600/15 blur-[120px] pointer-events-none transition-colors duration-500" />
+                <div className="hidden md:block absolute top-[25%] right-[-5%] w-[45vw] h-[45vh] rounded-full bg-yellow-500/10 dark:bg-yellow-500/15 blur-[130px] pointer-events-none transition-colors duration-500" />
+                <div className="hidden md:block absolute bottom-[-10%] left-[20%] w-[50vw] h-[50vh] rounded-full bg-ps-blue/5 dark:bg-ps-blue/10 blur-[120px] pointer-events-none transition-colors duration-500" />
 
                 {/* PlayStation ○△×□ 시그니처 워터마크 */}
                 <div className="absolute top-[20%] left-[50%] -translate-x-1/2 flex gap-8 md:gap-16 opacity-[0.03] dark:opacity-[0.02] text-primary select-none pointer-events-none">
@@ -160,7 +160,7 @@ const PsPlusPricingPage = () => {
 
             <div className="max-w-7xl w-full mx-auto relative z-10 my-auto flex flex-col gap-6 sm:gap-8">
                 {/* 🧭 통합 상단 바 (Zero-Scroll 최적화) */}
-                <header className="flex flex-col md:flex-row items-center justify-between gap-4 bg-surface/90 dark:bg-[#18181b]/90 backdrop-blur-xl border border-divider p-4 sm:p-5 rounded-2xl sm:rounded-3xl shadow-sm animate-fadeIn">
+                <header className="flex flex-col md:flex-row items-center justify-between gap-4 bg-surface dark:bg-[#18181b] border border-divider p-4 sm:p-5 rounded-2xl sm:rounded-3xl shadow-sm animate-fadeIn">
                     {/* 좌측: 타이틀 & 가이드 */}
                     <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-2xl bg-yellow-500/10 border border-yellow-500/30 text-yellow-600 dark:text-yellow-400 flex items-center justify-center shrink-0">
@@ -228,7 +228,7 @@ const PsPlusPricingPage = () => {
                         {[1, 2, 3].map((i) => (
                             <div
                                 key={i}
-                                className="relative rounded-3xl bg-surface/95 dark:bg-[#18181b]/95 border border-divider p-7 sm:p-8 flex flex-col h-[560px] overflow-hidden shadow-sm"
+                                className="relative rounded-3xl bg-surface dark:bg-[#18181b] border border-divider p-7 sm:p-8 flex flex-col h-[560px] overflow-hidden shadow-sm"
                             >
                                 <div className="absolute inset-0 animate-shimmer bg-gradient-to-r from-transparent via-divider-strong to-transparent transform-gpu" />
                                 <div className="w-12 h-12 rounded-2xl bg-surface-hover mb-4" />
@@ -312,7 +312,7 @@ const PsPlusPricingPage = () => {
 
                 {/* 티어 선택 실전 가이드 & 자주 묻는 질문 */}
                 <section className="mt-6 sm:mt-10 space-y-6 select-text break-keep">
-                    <div className="rounded-3xl bg-surface/90 border border-divider p-6 sm:p-8 space-y-5">
+                    <div className="rounded-3xl bg-surface border border-divider p-6 sm:p-8 space-y-5">
                         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                             <div>
                                 <p className="text-xs font-bold tracking-wider uppercase text-muted">PS Plus Selection Guide</p>
@@ -351,7 +351,7 @@ const PsPlusPricingPage = () => {
                         </div>
                     </div>
 
-                    <div className="rounded-3xl bg-surface/90 border border-divider p-6 sm:p-8 space-y-5">
+                    <div className="rounded-3xl bg-surface border border-divider p-6 sm:p-8 space-y-5">
                         <h2 className="flex items-center gap-2 text-lg sm:text-xl font-black text-primary">
                             <HelpCircle className="w-5 h-5 text-ps-blue shrink-0" aria-hidden="true" />
                             자주 묻는 질문
@@ -457,7 +457,7 @@ const GoldenPricingCard = ({
     const monthlyEquivalent = (finalPrice && durationMonths) ? Math.round(finalPrice / durationMonths) : null;
 
     return (
-        <div className={`relative overflow-hidden rounded-3xl bg-surface/95 dark:bg-[#18181b]/95 backdrop-blur-xl border p-6 sm:p-7 lg:p-8 flex flex-col justify-between transition-all duration-300 group shadow-sm ${style.border} ${
+        <div className={`relative overflow-hidden rounded-3xl bg-surface dark:bg-[#18181b] border p-6 sm:p-7 lg:p-8 flex flex-col justify-between transition-shadow duration-300 group shadow-sm ${style.border} ${
             isPopular ? 'lg:-translate-y-2 lg:scale-[1.01] shadow-xl z-20' : 'z-10'
         }`}>
             {/* 내부 앰비언트 글로우 */}
@@ -502,7 +502,7 @@ const GoldenPricingCard = ({
                                 </span>
                                 {saleEndDate && (
                                     <span className="text-[11px] text-red-500 font-bold flex items-center gap-1 ml-auto">
-                                        <Clock className="w-3 h-3 animate-pulse" />
+                                        <Clock className="w-3 h-3" />
                                         {formatSaleEndDate(saleEndDate)}
                                     </span>
                                 )}

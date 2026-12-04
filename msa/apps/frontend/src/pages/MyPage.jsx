@@ -243,7 +243,7 @@ export default function MyPage() {
                     <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 relative z-10">
                         {/* 아바타 링 */}
                         <div className={`w-24 h-24 sm:w-28 sm:h-28 shrink-0 rounded-full p-1 border flex items-center justify-center relative transition-all duration-500 bg-surface ${avatarStyle.borderClass} ${avatarStyle.glowClass}`}>
-                            <div className="absolute inset-1 rounded-full border border-dashed md:animate-spin-slow pointer-events-none border-primary/10"></div>
+                            <div className="absolute inset-1 rounded-full border border-dashed pointer-events-none border-divider-strong"></div>
                             <AvatarIcon className={`w-10 h-10 sm:w-12 sm:h-12 drop-shadow-md ${avatarStyle.color}`} />
                             <div className="absolute -bottom-1 -right-1 bg-primary text-[color:var(--color-bg-base)] text-[10px] font-black px-2.5 py-0.5 rounded-md shadow-md">
                                 Lv.{profile.level}
@@ -471,7 +471,7 @@ export default function MyPage() {
 
                             {/* 고객센터 벤토 박스 */}
                             <div className="rounded-2xl border overflow-hidden shadow-sm animate-fadeIn transition-colors duration-500 bg-glass border-divider backdrop-blur-md" style={{ animationDelay: '200ms', animationFillMode: 'both' }}>
-                                <div className="p-4 sm:p-5 border-b flex items-center gap-3 transition-colors duration-500 border-divider bg-surface/50">
+                                <div className="p-4 sm:p-5 border-b flex items-center gap-3 transition-colors duration-500 border-divider bg-surface">
                                     <Mail className="w-5 h-5 transition-colors duration-500 text-ps-blue" />
                                     <h3 className="text-sm sm:text-base font-black tracking-wide transition-colors duration-500 text-primary">고객센터 & 제휴 문의</h3>
                                 </div>

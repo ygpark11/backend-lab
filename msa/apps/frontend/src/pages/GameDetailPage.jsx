@@ -199,7 +199,7 @@ function ShortsToolbar({ game }) {
 }
 
 const renderVerdictIcon = (verdict) => {
-    const buttonBase = "w-12 h-12 rounded-2xl flex items-center justify-center border shadow-lg backdrop-blur-xl transition-all border-divider bg-surface";
+    const buttonBase = "w-12 h-12 rounded-2xl flex items-center justify-center border shadow-lg transition-colors border-divider bg-surface";
     switch (verdict) {
         case 'BUY_NOW': return <div className={`${buttonBase} border-green-500/40 bg-green-500/10 shadow-[0_0_20px_rgba(34,197,94,0.25)]`}><Circle className="w-6 h-6 text-green-400 fill-green-400/20 stroke-[3px]" /></div>;
         case 'GOOD_OFFER': return <div className={`${buttonBase} border-yellow-500/40 bg-yellow-500/10 shadow-[0_0_20px_rgba(234,179,8,0.25)]`}><Triangle className="w-6 h-6 text-yellow-400 fill-yellow-400/20 stroke-[3px]" /></div>;
@@ -229,8 +229,8 @@ const BackgroundHero = ({ imageUrl }) => (
             width={640}
             className="absolute inset-0 w-full h-full object-cover transition-opacity duration-700 opacity-20 dark:opacity-30 blur-[12px] scale-105"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-base via-base/85 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-r from-base/90 via-base/60 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#f8f9fb] via-[#f8f9fb]/85 to-transparent dark:from-[#121212] dark:via-[#121212]/85 dark:to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#f8f9fb]/90 via-[#f8f9fb]/60 to-transparent dark:from-[#121212]/90 dark:via-[#121212]/60 dark:to-transparent" />
     </div>
 );
 
@@ -348,10 +348,10 @@ const DetailPoster = ({ game }) => {
                     />
                 )}
             </div>
-            {isPlatinum && <div className="absolute inset-0 border-4 border-yellow-400/30 rounded-2xl pointer-events-none animate-pulse" />}
+            {isPlatinum && <div className="absolute inset-0 border-4 border-yellow-400/30 rounded-2xl pointer-events-none" />}
             {isNew && <span className="absolute top-2.5 left-2.5 bg-green-500 text-white text-[11px] font-black px-2 py-0.5 rounded-md shadow-md z-10">NEW</span>}
             {isLastCall && (
-                <span className="absolute top-2.5 right-2.5 bg-red-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-md shadow-md animate-pulse z-10 flex items-center gap-1">
+                <span className="absolute top-2.5 right-2.5 bg-red-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-md shadow-md z-10 flex items-center gap-1">
                     <Timer className="w-3 h-3" /> 막차!
                 </span>
             )}
@@ -447,7 +447,7 @@ const DetailActionButtons = ({ game, pending = false, onWishlistClick, onTargetC
 
 // 타이틀 & 장르 헤더 (장르와 타이틀에 집중)
 const DetailTitleCard = ({ game, pending = false, isAdmin, onRefresh, onDelete, onGenreClick }) => (
-    <div className="bg-surface/95 dark:bg-surface/90 border border-divider-strong rounded-3xl p-6 md:p-7 backdrop-blur-xl relative overflow-hidden shadow-sm">
+    <div className="bg-surface border border-divider-strong rounded-3xl p-6 md:p-7 relative overflow-hidden shadow-sm">
         {/* 상단 장르 태그 */}
         <div className="flex flex-wrap gap-2 mb-3.5 items-center">
             {game.genres && game.genres.length > 0 ? (
@@ -527,19 +527,19 @@ const DetailTitleCard = ({ game, pending = false, isAdmin, onRefresh, onDelete, 
 
         {/* Vibe Tags (미리보기: 목록의 대표 태그로 태그가 있는 게임만 한 줄 자리 확보) */}
         {pending && game.topVibeTag && (
-            <div aria-hidden="true" className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-divider/60">
+            <div aria-hidden="true" className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-divider">
                 <Placeholder className="h-[26px] w-24 rounded-lg bg-base" />
                 <Placeholder className="h-[26px] w-20 rounded-lg bg-base" />
                 <Placeholder className="h-[26px] w-24 rounded-lg bg-base" />
             </div>
         )}
         {game.vibeTags && game.vibeTags.filter(tag => tag && tag.name && tag.color).length > 0 && (
-            <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-divider/60">
+            <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-divider">
                 {game.vibeTags.filter(tag => tag && tag.name && tag.color).slice(0, 6).map((tag, idx) => (
                     <span
                         key={idx}
                         style={{ '--tag-color': tag.color }}
-                        className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-base/80 border border-divider shadow-sm transition-all hover:border-[color:var(--tag-color)] cursor-default group"
+                        className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-base border border-divider shadow-sm transition-all hover:border-[color:var(--tag-color)] cursor-default group"
                     >
                         <span className="w-2 h-2 rounded-full bg-[color:var(--tag-color)] shadow-[0_0_6px_var(--tag-color)]" />
                         <span className="text-secondary dark:text-zinc-300 group-hover:text-primary transition-colors">
@@ -567,12 +567,12 @@ const VerdictHeroCard = ({ game, pending = false }) => {
     const showVerdictDesc = !pending || isBuyNowSettled;
 
     return (
-        <div className={`p-6 md:p-8 rounded-3xl border-2 backdrop-blur-xl relative overflow-hidden transition-all duration-300 bg-surface/95 dark:bg-surface/90 shadow-md transform-gpu ${verdictKnown ? theme.border : 'border-divider-strong'}`}>
+        <div className={`p-6 md:p-8 rounded-3xl border-2 relative overflow-hidden transition-colors duration-300 bg-surface shadow-md ${verdictKnown ? theme.border : 'border-divider-strong'}`}>
             {verdictKnown && <div className={`absolute -top-20 -right-20 w-48 h-48 ${theme.glowBg} blur-[90px] opacity-15 rounded-full pointer-events-none`} />}
 
             <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                 {/* 좌측: 신호등 판정 & 가이드 */}
-                <div className="flex items-center gap-4 bg-base/80 p-4 rounded-2xl border border-divider flex-1 min-w-0">
+                <div className="flex items-center gap-4 bg-base p-4 rounded-2xl border border-divider flex-1 min-w-0">
                     <div className="shrink-0">
                         {verdictKnown ? renderVerdictIcon(game.priceVerdict) : <Placeholder className="w-12 h-12 rounded-2xl bg-surface" />}
                     </div>
@@ -645,7 +645,7 @@ const VerdictHeroCard = ({ game, pending = false }) => {
 
             {/* 가치 트래커 게이지 바 */}
             {pricePosition !== null && (
-                <div className="mt-6 pt-5 border-t border-divider/60">
+                <div className="mt-6 pt-5 border-t border-divider">
                     <div className="flex items-center justify-between text-xs font-bold mb-2">
                         <span className={`flex items-center gap-1.5 ${theme.accentText}`}>
                             {pricePosition >= 100 ? (
@@ -699,7 +699,7 @@ const VerdictHeroCard = ({ game, pending = false }) => {
 
             {/* 미리보기에 역대 최저가가 없는 진입 경로(연관 게임 등): 할인 중이면 최저가 ≤ 현재가 < 정가라 게이지가 반드시 표시되므로 자리 확보 */}
             {pending && pricePosition === null && game.discountRate > 0 && (
-                <div aria-hidden="true" className="mt-6 pt-5 border-t border-divider/60">
+                <div aria-hidden="true" className="mt-6 pt-5 border-t border-divider">
                     <div className="flex items-center justify-between mb-2">
                         <Placeholder className="h-4 w-28 rounded bg-base" />
                         <Placeholder className="h-4 w-36 rounded bg-base" />
@@ -721,7 +721,7 @@ const MobileActionBar = ({ game, pending = false, isModal, onWishlistClick, onTa
     const likeKnown = game.liked != null;
 
     return (
-        <div className={`lg:hidden w-full p-3.5 bg-base/95 backdrop-blur-xl border-t border-divider z-40 ${
+        <div className={`lg:hidden w-full p-3.5 bg-glass backdrop-blur-md border-t border-divider z-40 ${
             isModal ? 'sticky bottom-0' : 'fixed bottom-0 left-0'
         }`}>
             <div className="flex items-center justify-between gap-3 max-w-7xl mx-auto">
@@ -796,7 +796,7 @@ const MobileActionBar = ({ game, pending = false, isModal, onWishlistClick, onTa
 // 아래 영역 로딩 자리: 완성 화면의 실측 높이에 맞춤
 // 할인 방어력 PC 258~283px·모바일 116px / 평점·플레이타임 카드 PC 217~229px·모바일 186px / 스펙 모바일 133px
 const SkeletonCardShell = ({ className = '', children }) => (
-    <div className={`bg-surface/95 dark:bg-surface/90 border border-divider-strong rounded-2xl p-3.5 sm:p-5 shadow-md overflow-hidden flex flex-col gap-3 ${className}`}>
+    <div className={`bg-surface border border-divider-strong rounded-2xl p-3.5 sm:p-5 shadow-md overflow-hidden flex flex-col gap-3 ${className}`}>
         {children}
     </div>
 );
@@ -837,7 +837,7 @@ const DetailBodySkeleton = () => (
             <BentoCardSkeleton className="col-span-1 h-[186px] lg:h-[217px]" />
             <BentoCardSkeleton className="col-span-2 lg:col-span-1 h-[133px] lg:h-[217px]" />
         </div>
-        <div className="bg-surface/95 dark:bg-surface/90 border border-divider-strong rounded-2xl p-5 sm:p-6 shadow-md overflow-hidden">
+        <div className="bg-surface border border-divider-strong rounded-2xl p-5 sm:p-6 shadow-md overflow-hidden">
             <div className="flex items-center gap-2 mb-3.5 sm:mb-4 text-base font-black text-secondary">
                 <TrendingUp className="w-5 h-5 text-ps-blue" />
                 <span>가격 변동 추이</span>
@@ -1300,7 +1300,7 @@ export default function GameDetailPage() {
                             <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
 
                                 {/* Bento 1: 평점 카드 (메타크리틱 시그니처 듀얼 뱃지 스타일) */}
-                                <div className="col-span-1 bg-surface/95 dark:bg-surface/90 border border-divider-strong rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between shadow-md relative overflow-hidden">
+                                <div className="col-span-1 bg-surface border border-divider-strong rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between shadow-md relative overflow-hidden">
                                     <div className="flex items-center justify-between mb-2.5 sm:mb-3">
                                         <span className="text-[10px] sm:text-[11px] font-black text-secondary dark:text-zinc-300 tracking-wider uppercase flex items-center gap-1">
                                             <Star className="w-3.5 h-3.5 text-yellow-400 fill-yellow-400" />
@@ -1316,7 +1316,7 @@ export default function GameDetailPage() {
                                     {hasAnyReview ? (
                                         <div className="flex flex-col gap-2 sm:gap-2.5 my-auto">
                                             {/* 1. 메타스코어 (전문가 - 사각 뱃지) */}
-                                            <div className="flex items-center gap-2.5 p-2 sm:p-2.5 rounded-xl bg-base/80 border border-divider hover:border-divider-strong transition-colors">
+                                            <div className="flex items-center gap-2.5 p-2 sm:p-2.5 rounded-xl bg-base border border-divider hover:border-divider-strong transition-colors">
                                                 <div className={`w-9 h-9 sm:w-11 sm:h-11 rounded-lg flex items-center justify-center text-sm sm:text-lg font-black shrink-0 ${getMetacriticBadgeColor(mainScore, 100)}`}>
                                                     {mainScore ?? '-'}
                                                 </div>
@@ -1343,7 +1343,7 @@ export default function GameDetailPage() {
                                             </div>
 
                                             {/* 2. 유저 스코어 (원형 뱃지) */}
-                                            <div className="flex items-center gap-2.5 p-2 sm:p-2.5 rounded-xl bg-base/80 border border-divider hover:border-divider-strong transition-colors">
+                                            <div className="flex items-center gap-2.5 p-2 sm:p-2.5 rounded-xl bg-base border border-divider hover:border-divider-strong transition-colors">
                                                 <div className={`w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center text-sm sm:text-lg font-black shrink-0 ${getMetacriticBadgeColor(userScore, 10)}`}>
                                                     {userScore !== null ? Number(userScore).toFixed(1) : '-'}
                                                 </div>
@@ -1377,7 +1377,7 @@ export default function GameDetailPage() {
                                 </div>
 
                                 {/* Bento 2: 플레이타임 Radar 카드 (모바일: 우측 1열 / PC: 1열) */}
-                                <div className="col-span-1 bg-surface/95 dark:bg-surface/90 border border-divider-strong rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between shadow-md relative overflow-hidden">
+                                <div className="col-span-1 bg-surface border border-divider-strong rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between shadow-md relative overflow-hidden">
                                     <div className="flex items-center justify-between mb-2 sm:mb-3">
                                         <span className="text-[10px] sm:text-[11px] font-black text-secondary dark:text-zinc-300 tracking-wider uppercase flex items-center gap-1">
                                             <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-ps-blue" /> 플레이타임
@@ -1436,7 +1436,7 @@ export default function GameDetailPage() {
                                 </div>
 
                                 {/* Bento 3: 플랫폼 & 하드웨어 스펙 (모바일: 2열 전체 차지(col-span-2) / PC: 1열) */}
-                                <div className="col-span-2 lg:col-span-1 bg-surface/95 dark:bg-surface/90 border border-divider-strong rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between shadow-md">
+                                <div className="col-span-2 lg:col-span-1 bg-surface border border-divider-strong rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between shadow-md">
                                     <div className="flex items-center justify-between mb-2.5 sm:mb-3">
                                         <span className="text-[10px] sm:text-[11px] font-black text-secondary dark:text-zinc-300 tracking-wider uppercase flex items-center gap-1.5">
                                             <Gauge className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-ps-blue" /> 플랫폼 & 스펙
@@ -1445,18 +1445,18 @@ export default function GameDetailPage() {
 
                                     <div className="grid grid-cols-3 lg:grid-cols-1 gap-2 sm:gap-2.5 my-auto">
                                         {/* 1. 지원 기종 */}
-                                        <div className="p-2 sm:p-2.5 bg-base/80 rounded-xl border border-divider flex flex-col items-center justify-center text-center lg:flex-row lg:items-center lg:justify-between lg:text-left hover:border-divider-strong transition-colors">
+                                        <div className="p-2 sm:p-2.5 bg-base rounded-xl border border-divider flex flex-col items-center justify-center text-center lg:flex-row lg:items-center lg:justify-between lg:text-left hover:border-divider-strong transition-colors">
                                             <div className="flex flex-col items-center lg:flex-row lg:items-center gap-1 lg:gap-2 mb-1 lg:mb-0">
                                                 <Tv className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-ps-blue shrink-0" />
                                                 <span className="text-[10px] sm:text-[11px] text-secondary dark:text-zinc-400 font-extrabold whitespace-nowrap">지원 기종</span>
                                             </div>
-                                            <span className="text-xs sm:text-xs font-black text-primary px-1.5 py-0.5 rounded bg-surface/80 border border-divider truncate max-w-full">
+                                            <span className="text-xs sm:text-xs font-black text-primary px-1.5 py-0.5 rounded bg-surface border border-divider truncate max-w-full">
                                                 {game.platforms && game.platforms.length > 0 ? game.platforms.join(' / ') : 'PS5 / PS4'}
                                             </span>
                                         </div>
 
                                         {/* 2. PS5 Pro 지원/미지원 */}
-                                        <div className="p-2 sm:p-2.5 bg-base/80 rounded-xl border border-divider flex flex-col items-center justify-center text-center lg:flex-row lg:items-center lg:justify-between lg:text-left hover:border-divider-strong transition-colors">
+                                        <div className="p-2 sm:p-2.5 bg-base rounded-xl border border-divider flex flex-col items-center justify-center text-center lg:flex-row lg:items-center lg:justify-between lg:text-left hover:border-divider-strong transition-colors">
                                             <div className="flex flex-col items-center lg:flex-row lg:items-center gap-1 lg:gap-2 mb-1 lg:mb-0">
                                                 <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-zinc-400 dark:text-zinc-200 shrink-0" />
                                                 <span className="text-[10px] sm:text-[11px] text-secondary dark:text-zinc-400 font-extrabold whitespace-nowrap">PS5 Pro</span>
@@ -1473,7 +1473,7 @@ export default function GameDetailPage() {
                                         </div>
 
                                         {/* 3. 한국어 지원 (원본 제목 기반 판정) */}
-                                        <div className="p-2 sm:p-2.5 bg-base/80 rounded-xl border border-divider flex flex-col items-center justify-center text-center lg:flex-row lg:items-center lg:justify-between lg:text-left hover:border-divider-strong transition-colors">
+                                        <div className="p-2 sm:p-2.5 bg-base rounded-xl border border-divider flex flex-col items-center justify-center text-center lg:flex-row lg:items-center lg:justify-between lg:text-left hover:border-divider-strong transition-colors">
                                             <div className="flex flex-col items-center lg:flex-row lg:items-center gap-1 lg:gap-2 mb-1 lg:mb-0">
                                                 <Languages className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-500 shrink-0" />
                                                 <span className="text-[10px] sm:text-[11px] text-secondary dark:text-zinc-400 font-extrabold whitespace-nowrap">한국어</span>
@@ -1504,7 +1504,7 @@ export default function GameDetailPage() {
                             {/* 5. 평가 엇갈림 주의 경고 (Discrepancy Warning) */}
                             {isDiscrepancyWarning && (
                                 <div className="flex items-center gap-3 bg-red-500/10 border border-red-500/30 px-5 py-4 rounded-2xl shadow-[0_0_20px_rgba(239,68,68,0.15)] animate-fadeIn">
-                                    <AlertTriangle className="w-6 h-6 text-red-400 shrink-0 animate-pulse" />
+                                    <AlertTriangle className="w-6 h-6 text-red-400 shrink-0" />
                                     <div>
                                         <span className="block text-red-400 font-black text-sm leading-tight mb-1">
                                             요주의 게임! (평가 엇갈림 주의)
@@ -1520,7 +1520,7 @@ export default function GameDetailPage() {
                             {game.inCatalog && (
                                 <div className="p-5 rounded-2xl bg-gradient-to-r from-yellow-500/15 via-yellow-500/5 to-transparent border border-yellow-500/30 flex items-center gap-4 shadow-[0_0_20px_rgba(234,179,8,0.1)]">
                                     <div className="bg-yellow-500/20 p-3 rounded-xl border border-yellow-500/30 shrink-0">
-                                        <Sparkles className="w-6 h-6 text-yellow-400 animate-pulse" />
+                                        <Sparkles className="w-6 h-6 text-yellow-400" />
                                     </div>
                                     <div>
                                         <h4 className="text-yellow-400 font-black text-sm sm:text-base mb-0.5">
@@ -1534,7 +1534,7 @@ export default function GameDetailPage() {
                             )}
 
                             {/* 7. 가격 변동 추이 차트 */}
-                            <div className="bg-surface/95 dark:bg-surface/90 border border-divider-strong rounded-2xl p-5 sm:p-6 shadow-md relative overflow-hidden">
+                            <div className="bg-surface border border-divider-strong rounded-2xl p-5 sm:p-6 shadow-md relative overflow-hidden">
                                 <div className="flex items-center justify-between mb-3.5 sm:mb-4">
                                     <h3 className="text-base font-black text-primary flex items-center gap-2">
                                         <TrendingUp className="w-5 h-5 text-ps-blue" />
@@ -1551,13 +1551,13 @@ export default function GameDetailPage() {
 
                             {/* 8. 현재 에디션 구성품 & 에디션 비교 선택 */}
                             {myEditionContents.length > 0 && (
-                                <div className="bg-surface/95 dark:bg-surface/90 border border-divider-strong rounded-2xl p-5 shadow-md">
+                                <div className="bg-surface border border-divider-strong rounded-2xl p-5 shadow-md">
                                     <h3 className="text-sm font-black text-primary mb-3 flex items-center gap-1.5">
                                         <Gem className="w-4 h-4 text-ps-blue" /> 이 에디션에 포함된 항목
                                     </h3>
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                         {myEditionContents.map((item, idx) => (
-                                            <div key={idx} className="flex items-center gap-2.5 bg-base/80 border border-divider rounded-xl px-3.5 py-2.5">
+                                            <div key={idx} className="flex items-center gap-2.5 bg-base border border-divider rounded-xl px-3.5 py-2.5">
                                                 <Gem className="w-3.5 h-3.5 text-ps-blue shrink-0" />
                                                 <span className="text-xs font-bold text-secondary dark:text-zinc-200 break-keep leading-tight">{item}</span>
                                             </div>
@@ -1568,7 +1568,7 @@ export default function GameDetailPage() {
 
                             {/* 에디션 비교 패널 (상위판/하위판 가격 역전 탐지 100% 보존) */}
                             {game.familyGames && game.familyGames.length > 1 && (
-                                <div className="bg-surface/95 dark:bg-surface/90 border border-divider-strong rounded-2xl p-6 shadow-md">
+                                <div className="bg-surface border border-divider-strong rounded-2xl p-6 shadow-md">
                                     <h3 className="text-base font-black text-primary mb-4 flex items-center gap-2">
                                         <Layers className="w-4 h-4 text-ps-blue" /> 에디션 비교 및 선택
                                     </h3>
@@ -1592,7 +1592,7 @@ export default function GameDetailPage() {
                                                     className={`w-full flex flex-col p-4 rounded-xl border transition-all text-left ${
                                                         isCurrent
                                                             ? 'bg-ps-blue/15 border-ps-blue ring-2 ring-ps-blue/40 shadow-sm cursor-default'
-                                                            : 'bg-base/80 border-divider hover:border-divider-strong hover:bg-surface-hover active:scale-[0.99] cursor-pointer'
+                                                            : 'bg-base border-divider hover:border-divider-strong hover:bg-surface-hover active:scale-[0.99] cursor-pointer'
                                                     }`}
                                                 >
                                                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 w-full">
@@ -1678,7 +1678,7 @@ export default function GameDetailPage() {
                             )}
 
                             {/* 9. 게임 상세 설명 (더보기/접기) */}
-                            <div className="bg-surface/95 dark:bg-surface/90 border border-divider-strong rounded-2xl p-6 shadow-md">
+                            <div className="bg-surface border border-divider-strong rounded-2xl p-6 shadow-md">
                                 <h3 className="text-base font-black text-primary mb-4">게임 상세 설명</h3>
 
                                 {hasDescription ? (
@@ -1733,7 +1733,7 @@ export default function GameDetailPage() {
                             {/* 10. 커뮤니티 투표 & 감자 서버 후원 */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 {/* 추천 / 비추천 투표 */}
-                                <div className="bg-surface/95 dark:bg-surface/90 border border-divider-strong rounded-2xl p-5 shadow-md flex flex-col justify-between">
+                                <div className="bg-surface border border-divider-strong rounded-2xl p-5 shadow-md flex flex-col justify-between">
                                     <div className="flex justify-between items-center mb-3">
                                         <span className="text-xs font-black text-secondary dark:text-zinc-300 tracking-wider uppercase flex items-center gap-1.5">
                                             <Users className="w-3.5 h-3.5" /> 유저 평가 투표
@@ -1783,7 +1783,7 @@ export default function GameDetailPage() {
                                 </div>
 
                                 {/* 감자 서버 후원 카드 */}
-                                <div className="bg-surface/95 dark:bg-surface/90 border border-divider-strong rounded-2xl p-5 shadow-md flex flex-col items-center justify-center text-center relative overflow-hidden group">
+                                <div className="bg-surface border border-divider-strong rounded-2xl p-5 shadow-md flex flex-col items-center justify-center text-center relative overflow-hidden group">
                                     <Server className="w-8 h-8 text-yellow-400 mb-1.5 group-hover:scale-110 transition-transform" />
                                     <h4 className="font-black text-sm text-primary mb-1">감자 서버 밥 주기</h4>
                                     <p className="text-xs text-secondary dark:text-zinc-300 mb-3">

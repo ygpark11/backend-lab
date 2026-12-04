@@ -808,7 +808,7 @@ const GameListPage = () => {
             case 'preset': {
                 const activePreset = presets.find(p => p.id === activePresetId);
                 return (
-                    <div className="mb-8 relative overflow-hidden rounded-2xl bg-glass backdrop-blur-xl border border-amber-500/30 p-4 sm:p-5 flex items-center justify-between shadow-[0_4px_25px_rgba(245,158,11,0.15)] group transition-all">
+                    <div className="mb-8 relative overflow-hidden rounded-2xl bg-glass border border-amber-500/30 p-4 sm:p-5 flex items-center justify-between shadow-[0_4px_25px_rgba(245,158,11,0.15)] group transition-colors">
                         <div className="absolute top-0 left-0 w-1/2 h-full bg-gradient-to-r from-amber-500/10 to-transparent"></div>
                         <div className="flex items-center gap-4 relative z-10">
                             <div className="w-11 h-11 rounded-xl bg-amber-500/10 flex items-center justify-center border border-amber-500/30">
@@ -834,7 +834,7 @@ const GameListPage = () => {
                 const Icon = activePreset ? activePreset.icon : Clock;
                 const title = activePreset ? activePreset.label : '맞춤 플레이타임';
                 return (
-                    <div className="mb-8 relative overflow-hidden rounded-2xl bg-glass backdrop-blur-xl border border-teal-500/30 p-4 sm:p-5 flex items-center justify-between shadow-[0_4px_25px_rgba(20,184,166,0.15)] group transition-all">
+                    <div className="mb-8 relative overflow-hidden rounded-2xl bg-glass border border-teal-500/30 p-4 sm:p-5 flex items-center justify-between shadow-[0_4px_25px_rgba(20,184,166,0.15)] group transition-colors">
                         <div className="absolute top-0 left-0 w-1/2 h-full bg-gradient-to-r from-teal-500/10 to-transparent"></div>
                         <div className="flex items-center gap-4 relative z-10">
                             <div className="w-11 h-11 rounded-xl bg-teal-500/10 flex items-center justify-center border border-teal-500/30">
@@ -857,7 +857,7 @@ const GameListPage = () => {
             }
             case 'isPs5ProEnhanced':
                 return (
-                    <div className="mb-8 relative overflow-hidden rounded-2xl bg-glass backdrop-blur-xl border border-white/20 p-4 sm:p-5 flex items-center justify-between shadow-[0_4px_25px_rgba(255,255,255,0.08)] group transition-all">
+                    <div className="mb-8 relative overflow-hidden rounded-2xl bg-glass border border-white/20 p-4 sm:p-5 flex items-center justify-between shadow-[0_4px_25px_rgba(255,255,255,0.08)] group transition-colors">
                         <div className="absolute top-0 left-0 w-1/2 h-full bg-gradient-to-r from-white/10 to-transparent"></div>
                         <div className="flex items-center gap-4 relative z-10">
                             <div className="w-11 h-11 rounded-xl bg-white/10 flex items-center justify-center border border-white/20">
@@ -879,7 +879,7 @@ const GameListPage = () => {
                 );
             case 'inCatalog':
                 return (
-                    <div className="mb-8 relative overflow-hidden rounded-2xl bg-glass backdrop-blur-xl border border-yellow-500/30 p-4 sm:p-5 flex items-center justify-between shadow-[0_4px_25px_rgba(234,179,8,0.15)] group transition-all">
+                    <div className="mb-8 relative overflow-hidden rounded-2xl bg-glass border border-yellow-500/30 p-4 sm:p-5 flex items-center justify-between shadow-[0_4px_25px_rgba(234,179,8,0.15)] group transition-colors">
                         <div className="absolute top-0 left-0 w-1/2 h-full bg-gradient-to-r from-yellow-500/10 to-transparent"></div>
                         <div className="flex items-center gap-4 relative z-10">
                             <div className="w-11 h-11 rounded-xl bg-yellow-500/10 flex items-center justify-center border border-yellow-500/30">
@@ -901,7 +901,7 @@ const GameListPage = () => {
                 );
             case 'isPlusExclusive':
                 return (
-                    <div className="mb-8 relative overflow-hidden rounded-2xl bg-glass backdrop-blur-xl border border-yellow-500/30 p-4 sm:p-5 flex items-center justify-between shadow-[0_4px_25px_rgba(234,179,8,0.15)] group transition-all">
+                    <div className="mb-8 relative overflow-hidden rounded-2xl bg-glass border border-yellow-500/30 p-4 sm:p-5 flex items-center justify-between shadow-[0_4px_25px_rgba(234,179,8,0.15)] group transition-colors">
                         <div className="absolute top-0 left-0 w-1/2 h-full bg-gradient-to-r from-yellow-500/10 to-transparent"></div>
                         <div className="flex items-center gap-4 relative z-10">
                             <div className="w-11 h-11 rounded-xl bg-yellow-400 flex items-center justify-center shadow-md">
@@ -923,7 +923,7 @@ const GameListPage = () => {
                 );
             case 'isAllTimeLow':
                 return (
-                    <div className="mb-8 relative overflow-hidden rounded-2xl bg-glass backdrop-blur-xl border border-green-500/30 p-4 sm:p-5 flex items-center justify-between shadow-[0_4px_25px_rgba(34,197,94,0.15)] group transition-all">
+                    <div className="mb-8 relative overflow-hidden rounded-2xl bg-glass border border-green-500/30 p-4 sm:p-5 flex items-center justify-between shadow-[0_4px_25px_rgba(34,197,94,0.15)] group transition-colors">
                         <div className="absolute top-0 left-0 w-1/2 h-full bg-gradient-to-r from-green-500/10 to-transparent"></div>
                         <div className="flex items-center gap-4 relative z-10">
                             <div className="w-11 h-11 rounded-xl bg-green-500/10 flex items-center justify-center border border-green-500/30">
@@ -947,7 +947,7 @@ const GameListPage = () => {
                 const vibeLabels = (filter.vibeTags || []).map(t => t.replace(/^#/, '')).slice(0, 3).join(' · ');
                 const displayLabel = filter.curationTheme || vibeLabels;
                 return (
-                    <div className="mb-8 relative overflow-hidden rounded-2xl bg-glass backdrop-blur-xl border border-indigo-500/30 p-4 sm:p-5 flex items-center justify-between shadow-[0_4px_25px_rgba(99,102,241,0.15)] group transition-all">
+                    <div className="mb-8 relative overflow-hidden rounded-2xl bg-glass border border-indigo-500/30 p-4 sm:p-5 flex items-center justify-between shadow-[0_4px_25px_rgba(99,102,241,0.15)] group transition-colors">
                         <div className="absolute top-0 left-0 w-1/2 h-full bg-gradient-to-r from-indigo-500/10 to-transparent"></div>
                         <div className="flex items-center gap-4 relative z-10">
                             <div className="w-11 h-11 rounded-xl bg-indigo-500/10 flex items-center justify-center border border-indigo-500/30">
@@ -973,7 +973,7 @@ const GameListPage = () => {
             }
             default:
                 return (
-                    <div className="mb-8 relative overflow-hidden rounded-2xl bg-glass backdrop-blur-xl border border-divider flex flex-col md:flex-row shadow-lg transition-all hover:border-ps-blue/40">
+                    <div className="mb-8 relative overflow-hidden rounded-2xl bg-glass border border-divider flex flex-col md:flex-row shadow-lg transition-colors hover:border-ps-blue/40">
                         <div
                             onClick={() => {
                                 setFilter(prev => ({...prev, isAllTimeLow: true}));
@@ -984,7 +984,7 @@ const GameListPage = () => {
                         >
                             <div className="flex items-center gap-4 relative z-10">
                                 <div className="w-11 h-11 rounded-xl bg-red-500/10 flex items-center justify-center border border-red-500/20 group-hover:scale-105 transition-transform">
-                                    <Flame className="w-5 h-5 text-red-500 fill-red-500/20 animate-pulse" />
+                                    <Flame className="w-5 h-5 text-red-500 fill-red-500/20" />
                                 </div>
                                 <div>
                                     <div className="text-red-400 font-black text-[10px] sm:text-xs mb-0.5 tracking-wider">TODAY'S HOT DEAL</div>
@@ -999,7 +999,7 @@ const GameListPage = () => {
                             </div>
                         </div>
 
-                        <div className="flex w-full md:w-auto shrink-0 bg-surface/50">
+                        <div className="flex w-full md:w-auto shrink-0 bg-surface">
                             <div
                                 onClick={() => navigate('/discover')}
                                 className="flex-1 md:w-36 md:border-l border-r border-divider hover:bg-surface-hover cursor-pointer flex flex-col items-center justify-center p-3 transition-colors group"
@@ -1041,9 +1041,9 @@ const GameListPage = () => {
                 <X className="w-40 h-40 stroke-[2px]" />
                 <Square className="w-40 h-40 stroke-[2px]" />
             </div>
-                <div className="absolute inset-0 opacity-40 dark:opacity-30">
-                    <div className="absolute -top-[10%] -right-[10%] w-[50%] h-[50%] bg-purple-600/20 rounded-full blur-[100px] md:animate-pulse"></div>
-                    <div className="absolute top-[20%] -left-[10%] w-[45%] h-[45%] bg-blue-600/20 rounded-full blur-[100px] md:animate-pulse"></div>
+                <div className="hidden md:block absolute inset-0 opacity-40 dark:opacity-30">
+                    <div className="absolute -top-[10%] -right-[10%] w-[50%] h-[50%] bg-purple-600/20 rounded-full blur-[100px]"></div>
+                    <div className="absolute top-[20%] -left-[10%] w-[45%] h-[45%] bg-blue-600/20 rounded-full blur-[100px]"></div>
                     <div className="absolute bottom-[-10%] left-[25%] w-[40%] h-[40%] bg-indigo-600/15 rounded-full blur-[100px]"></div>
                 </div>
             </div>
@@ -1055,7 +1055,7 @@ const GameListPage = () => {
 
                 {/* 장르 서핑 배너 */}
                 {filter.genre && (
-                    <div className="mb-6 relative overflow-hidden rounded-2xl border border-ps-blue/40 bg-glass backdrop-blur-xl p-4 sm:p-5 flex items-center justify-between shadow-lg group">
+                    <div className="mb-6 relative overflow-hidden rounded-2xl border border-ps-blue/40 bg-glass p-4 sm:p-5 flex items-center justify-between shadow-lg group">
                         <div className="flex items-center gap-4">
                             <div>
                                 <p className="text-xs text-ps-blue font-bold uppercase tracking-wider mb-0.5 flex items-center gap-1">
@@ -1110,7 +1110,7 @@ const GameListPage = () => {
                 {!isFilterActive && <TrendingHeroCarousel />}
 
                 {/* 통합 글래스 검색 & 필터 바 */}
-                <div ref={filterBoxRef} className="relative z-30 bg-glass backdrop-blur-xl rounded-2xl border border-divider shadow-xl mb-8 transition-all">
+                <div ref={filterBoxRef} className="relative z-30 bg-glass rounded-2xl border border-divider shadow-xl mb-8 transition-colors">
                     {/* 검색 행 */}
                     <div className="flex items-center gap-3 p-3 sm:p-4">
                         <div className="relative flex-1">
@@ -1586,7 +1586,7 @@ const GameListPage = () => {
                                 <article
                                     key={game.id}
                                     ref={isLastElement ? lastGameElementRef : null}
-                                    className={`group relative flex flex-col rounded-2xl overflow-hidden bg-glass backdrop-blur-xl border transition-all duration-300 ease-out cursor-pointer hover:-translate-y-1.5 hover:shadow-2xl transform-gpu ${
+                                    className={`group relative flex flex-col rounded-2xl overflow-hidden bg-surface border transition-transform duration-300 ease-out cursor-pointer hover:-translate-y-1.5 hover:shadow-2xl ${
                                         game.priceVerdict === 'BUY_NOW'
                                             ? 'border-green-500/40 hover:shadow-[0_12px_30px_rgba(34,197,94,0.2)]'
                                             : 'border-divider hover:border-ps-blue/60 hover:shadow-[0_12px_30px_rgba(0,112,209,0.2)]'
@@ -1612,21 +1612,21 @@ const GameListPage = () => {
                                                     rankToDisplay === 1 ? 'bg-amber-400 text-black border-amber-300' :
                                                     rankToDisplay === 2 ? 'bg-slate-300 text-black border-slate-200' :
                                                     rankToDisplay === 3 ? 'bg-amber-600 text-white border-amber-500' :
-                                                    'bg-black/60 backdrop-blur-md text-white border-white/20'
+                                                    'bg-black/75 text-white border-white/20'
                                                 }`}>
                                                     {rankToDisplay <= 3 && <Trophy className="w-3 h-3 mr-0.5" />}
                                                     <span>#{rankToDisplay}</span>
                                                 </div>
                                             ) : isLastCall ? (
-                                                <span className="bg-gradient-to-r from-red-600 to-orange-500 text-white text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full shadow-lg animate-pulse flex items-center gap-1 border border-red-400/40">
+                                                <span className="bg-gradient-to-r from-red-600 to-orange-500 text-white text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full shadow-lg flex items-center gap-1 border border-red-400/40">
                                                     <Timer className="w-3 h-3" /> 막차!
                                                 </span>
                                             ) : isClosingSoon ? (
-                                                <span className="bg-red-600/90 backdrop-blur-sm text-white text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full shadow-lg flex items-center gap-1 border border-red-400/30">
+                                                <span className="bg-red-600 text-white text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full shadow-lg flex items-center gap-1 border border-red-400/30">
                                                     <Timer className="w-3 h-3" /> 마감 임박
                                                 </span>
                                             ) : isNew ? (
-                                                <span className="bg-emerald-500/90 backdrop-blur-sm text-white text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full shadow-lg border border-emerald-400/30">
+                                                <span className="bg-emerald-500 text-white text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full shadow-lg border border-emerald-400/30">
                                                     NEW
                                                 </span>
                                             ) : null}
@@ -1634,7 +1634,7 @@ const GameListPage = () => {
 
                                         {/* 2. 상단 우측 (Top-Right): 평점(MetaScore/IGN) 고정 노출 */}
                                         {game.displayScore && (
-                                            <div className="absolute top-2 right-2 sm:top-2.5 sm:right-2.5 z-20 bg-black/70 backdrop-blur-md px-1.5 sm:px-2 py-0.5 rounded-lg border border-white/20 text-[10px] sm:text-[11px] font-black flex items-center gap-1 shadow-md">
+                                            <div className="absolute top-2 right-2 sm:top-2.5 sm:right-2.5 z-20 bg-black/75 px-1.5 sm:px-2 py-0.5 rounded-lg border border-white/20 text-[10px] sm:text-[11px] font-black flex items-center gap-1 shadow-md">
                                                 <span className="text-white/60 text-[8px] sm:text-[9px] font-bold">{game.scoreSource === 'MC' ? 'MC' : 'IGN'}</span>
                                                 <span className={game.scoreSource === 'MC'
                                                     ? (game.displayScore >= 75 ? 'text-green-400' : game.displayScore >= 50 ? 'text-yellow-400' : 'text-red-400')
@@ -1647,10 +1647,10 @@ const GameListPage = () => {
                                         {/* 3. 하단 우측 (Bottom-Right): 위시리스트 하트 버튼 */}
                                         <button
                                             onClick={(e) => handleLike(e, game.id)}
-                                            className={`absolute bottom-2 right-2 sm:bottom-2.5 sm:right-2.5 p-2 rounded-full transition-all transform hover:scale-110 active:scale-95 z-20 shadow-lg backdrop-blur-md ${
+                                            className={`absolute bottom-2 right-2 sm:bottom-2.5 sm:right-2.5 p-2 rounded-full transition-transform transform hover:scale-110 active:scale-95 z-20 shadow-lg ${
                                                 game.liked
                                                     ? 'bg-red-500 text-white shadow-red-500/40'
-                                                    : 'bg-black/50 text-white/80 hover:text-red-400 border border-white/10'
+                                                    : 'bg-black/65 text-white/80 hover:text-red-400 border border-white/10'
                                             }`}
                                             aria-label="위시리스트 토글"
                                         >
@@ -1769,7 +1769,7 @@ const GameListPage = () => {
 
                 {/* 스마트 플로팅 바 */}
                 <div className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-40 transition-all duration-300 ease-in-out ${isFloatingVisible ? 'translate-y-0 opacity-100' : 'translate-y-24 opacity-0 pointer-events-none'}`}>
-                    <div className="flex items-center gap-2 bg-glass backdrop-blur-2xl border border-divider p-2 pl-3 rounded-full shadow-2xl">
+                    <div className="flex items-center gap-2 bg-glass backdrop-blur-md border border-divider p-2 pl-3 rounded-full shadow-2xl">
                         <button
                             onClick={() => setIsQuickSearchOpen(true)}
                             className="flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-divider hover:border-ps-blue hover:text-ps-blue transition-all active:scale-95"
@@ -2124,7 +2124,7 @@ const GameListPage = () => {
                         </div>
 
                         {/* 바텀시트 하단 푸터 버튼 */}
-                        <div className="p-4 border-t border-divider bg-surface/50 flex gap-2">
+                        <div className="p-4 border-t border-divider bg-surface flex gap-2">
                             <button
                                 onClick={handleResetAllFilters}
                                 className="flex-1 py-3 rounded-xl border border-divider text-xs font-bold text-secondary hover:text-primary transition-all active:scale-95"
