@@ -79,7 +79,7 @@ docker compose -f docker-compose-brain.yml ps
 ./deploy/deploy-backend.sh latest
 ./deploy/deploy-frontend.sh latest
 
-# 문제 발생 시 직전 중지 슬롯으로 10~20초 내 즉시 롤백 (GitHub Actions rollback.yml도 지원)
+# 문제 발생 시 직전 중지 슬롯으로 즉시 롤백 (트래픽 전환 약 21초 / 전체 약 27초, rollback.yml도 지원)
 ./deploy/rollback.sh backend
 ./deploy/rollback.sh frontend
 

@@ -34,7 +34,7 @@
 - 🔍 **Meilisearch 하이브리드 검색:** 두벌식 QWERTY-자모·ASCII 초성·PS 스토어 동의어 튜닝으로 실전 검색 성공률을 **15.8% → 97.4%**(Top-1 **7.9% → 94.7%**)로 개선, 40MiB RAM 경량 운영 및 장애 시 MySQL 자동 폴백 → [상세](docs/ARCHITECTURE.md#1-6-meilisearch-하이브리드-검색-아키텍처--장애-격리)
 - 🗄️ **6-Cache 하이브리드 전략:** Redis 없이 Caffeine Cache 6개로 정적/동적 데이터를 분리 운영, `@Cacheable(sync = true)`로 캐시 스탬피드 방어 및 배치·변경 이벤트 기반 무효화 → [상세](docs/ARCHITECTURE.md)
 - 🕷️ **Playwright 수집 엔진:** CDP(WebSocket) 직접 통신 + 네트워크 레벨 리소스 차단 + 배치 단위 브라우저 재시작으로 1GB RAM 환경에서 안정적인 장시간 운영 → [상세](docs/ARCHITECTURE.md)
-- 🚀 **Blue-Green 무중단 배포 & 멀티 아키텍처 CI/CD:** 상시 `nginx-gateway` 분리로 Backend/Frontend 독립 Blue-Green 무중단 전환, ShedLock(MySQL) 스케줄러 중복 방지, 스모크 테스트·캐시 워밍, 10~20초 즉시 롤백 및 AMD64/ARM64 네이티브 동시 빌드 → [DEPLOYMENT.md](docs/DEPLOYMENT.md)
+- 🚀 **Blue-Green 무중단 배포 & 멀티 아키텍처 CI/CD:** 상시 `nginx-gateway`(`7.51 MiB`) 분리로 Backend/Frontend 독립 무중단 전환, ShedLock(MySQL) 스케줄러 중복 방지, 왕복 전환 **476/476 요청 에러 0건(100%)** · 동시 피크 RAM **2.7 GiB/7.7 GiB** · 트래픽 롤백 **~21초** 실측 → [상세](docs/ARCHITECTURE.md#1-7-단일-arm64-노드-blue-green-무중단-배포--스케줄러-동시성-제어-zero-downtime--shedlock) | [DEPLOYMENT.md](docs/DEPLOYMENT.md)
 - 💾 **자동 DB 백업 파이프라인:** mysqldump → gzip → Oracle Object Storage 스트리밍 업로드를 cron(매일 23:00 KST)으로 자동화. 7일치 보관 후 자동 삭제 → [RUNBOOK.md](docs/RUNBOOK.md#6-db-백업--복구)
 
 ---
@@ -170,7 +170,12 @@ graph TD
 * **Solution:** 두벌식 **QWERTY-자모 양방향 ASCII 인코딩** + **19개 초성 고유 ASCII 매핑(`search_keywords` 포함)** + PS 스토어 한영·로마숫자 동의어 사전 + `/multi-search(all)`을 적용하고, HTTP 클라이언트를 `JdkClientHttpRequestFactory`로 전환. 가격·16개 필터 정합성은 MySQL이 유지하는 하이브리드(`game.id IN`) + 장애 시 자동 폴백 구조로 설계.
 * **Result:** 실전 검색 성공률 **15.8% → 97.4%**(Top-1 **7.9% → 94.7%**), ARM64 실측 **RAM 40MiB · 디스크 16.7MB · 3,626건 초기 색인 1.6초** 달성.
 
-👉 **[전체 23가지 트러블슈팅 로그 보기](docs/TROUBLESHOOTING.md)**
+### 🚀 Case 24. 단일 ARM64 노드 Blue-Green 무중단 배포와 ShedLock·inode·Bash 함정 해결 (Infra/Backend)
+* **Problem:** 단일 컨테이너 교체 시 JVM 재기동(`17.53s`)·헬스체크 동안 20초 이상 외부 HTTPS와 내부 크롤러(`:8080`)가 동시 중단되고, 프론트엔드 배포 시 결합된 API 프록시·Rate-Limit까지 초기화되는 문제. 구현 과정에서는 단일 파일 바인드 마운트 inode 불일치와 Bash `if ! func` 내부 `set -e` 무력화로 인한 스모크 테스트 거짓 통과 함정을 발견.
+* **Solution:** 상시 `nginx-gateway`(외부 `:80` · 크롤러 `:8080` · Alloy `:18080` 3경로 통합)를 분리해 원자적 업스트림 스위칭을 구축하고, 오버랩 구간 중복 배치를 MySQL 기반 **ShedLock 7 + `PESSIMISTIC_WRITE`**로 차단. 디렉토리 마운트·`sha256sum` 기반 Caddy 재생성 및 스모크 체크 명시적 `|| return 1`로 안전성을 보강.
+* **Result:** 실운영 왕복 전환(`blue → green → blue`) 2회 동안 외부 `238/238`(`avg 74.2ms`) + 내부 `238/238`(`avg 7.5ms`) **총 476요청 에러 0건(100.00%)**, Blue+Green 동시 피크 **RAM 2.7 GiB / 7.7 GiB(35%)**, 롤백 트래픽 전환 **~21초**(전체 26.9초) 실측.
+
+👉 **[전체 24가지 트러블슈팅 로그 보기](docs/TROUBLESHOOTING.md)**
 
 ---
 
@@ -220,7 +225,7 @@ docker compose -f docker-compose-local.yml up -d --build
 | 문서 | 내용 |
 | :--- | :--- |
 | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | 핵심 구현 기술 상세 (Backend·Data Engineering 설계 결정 및 근거) |
-| [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | 개발 과정 23가지 핵심 기술 이슈 분석 |
+| [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | 개발 과정 24가지 핵심 기술 이슈 분석 |
 | [DEPLOYMENT.md](docs/DEPLOYMENT.md) | CI/CD 파이프라인, SSL 전략, 멀티 아키텍처 빌드 |
 | [RUNBOOK.md](docs/RUNBOOK.md) | 로컬 실행·운영 배포 명령어, 환경 변수 설정, 초기 설정 가이드 |
 | [OBSERVABILITY.md](docs/OBSERVABILITY.md) | PLG 모니터링 스택 (Grafana Alloy + Grafana Cloud) |

@@ -102,6 +102,26 @@
 
 ---
 
+### 1-7. 단일 ARM64 노드 Blue-Green 무중단 배포 & 스케줄러 동시성 제어 (Zero-Downtime & ShedLock)
+
+* **Problem:** 단일 컨테이너 교체(`docker compose up -d --force-recreate`) 방식에서는 백엔드 JVM 재기동(실측 `17.53초`)과 헬스체크 구간 동안 외부 HTTPS API·내부 크롤러(`:8080`)·Grafana Alloy 스크래핑이 모두 끊겼으며, `frontend`가 Nginx API 리버스 프록시를 겸해 프론트 배포 시에도 API 커넥션과 Rate-Limit 존이 함께 초기화됨. 또한 단일 노드에서 Blue/Green 두 인스턴스가 겹쳐 떠 있는 구간에는 9개 `@Scheduled` 배치가 중복 실행될 위험이 존재.
+* **아키텍처 선정 (프록시 분리 비교):**
+
+| 대안 | 검토 결과 | 판단 근거 |
+| :--- | :---: | :--- |
+| **Option B (Caddy 내부 루프백)** | 기각 | 프론트·API 프록시 결합이 잔존하고 내부 루프백 홉이 추가되며, 프론트 배포 시 Rate-Limit 상태 초기화 문제 미해결 |
+| **Option A (상시 `nginx-gateway` 분리)** | **채택** | `frontend-blue/green`을 순수 정적 SPA로 축소하고 상시 `nginx-gateway`(**실측 RAM `7.51 MiB`**)가 `:80`(외부) · `:8080`(크롤러) · `:18080`(Alloy) 3개 경로를 단일 관문으로 원자 스위칭. Deadman Switch 오탐 및 Grafana Active Series 증가 0 |
+
+* **Solution:**
+  * **원자적 업스트림 스위칭 & 2단계 검증:** `deploy/deploy-backend.sh`·`deploy-frontend.sh`가 `flock` 직렬화 하에 Idle 슬롯을 기동해 Docker healthcheck + 애플리케이션 스모크 테스트(`/actuator/health`, `/api/v1/games/search?size=1`, 명시적 `|| return 1`) + Caffeine 캐시 워밍(`/api/v1/insights/summary`) 통과 후, `active-backend.inc` / `active-frontend.inc`를 임시 파일 → `mv` 원자 교체 → `nginx -t && nginx -s reload`로 전환.
+  * **Graceful Shutdown & 즉시 롤백:** `server.shutdown: graceful`(30s), `@Async await-termination`(20s), Docker `stop_grace_period: 40s`, 커넥션 드레인 대기(8s) 후 구 슬롯을 `stop` 상태로 보존해 `rollback.sh`로 재빌드 없이 `docker start` 즉시 원복.
+  * **오버랩 구간 동시성 방어:** Redis 없이 기존 MySQL에 `shedlock` 테이블(자연키 PK `name VARCHAR(64)`, `usingDbTime`)을 두고 9개 `@Scheduled` 메서드 전체에 고유 `@SchedulerLock`을 적용(`ShedLockConfig`), VIP 수집 큐에는 `@Lock(PESSIMISTIC_WRITE)`를 추가. 슬롯별 로그 파일(`catalog-service-blue/green.log`)과 `cpus: '1.5'` 제한으로 I/O·CPU 경합 차단.
+* **Effect (Node 1 ARM64 실운영 실측):**
+  * 왕복 전환(`blue → green → blue`) 2회 연속 실측 프로브에서 외부 HTTPS `238/238`(`avg 74.2ms / p95 120.8ms`) · 내부 `:8080` `238/238`(`avg 7.5ms / p95 11.7ms`) — **총 476회 요청 에러 0건(100.00% 무중단)**.
+  * Blue+Green 동시 `healthy` 피크 메모리 실측 **`2.7 GiB / 7.7 GiB` (35%, Swap `68 KiB`)**, 실제 롤백 트래픽 전환 **`~21초`**(드레인 포함 `26.9초`).
+
+---
+
 ## 2. Data Engineering (Python & Playwright)
 
 ### 2-1. 아키텍처 전환 (Selenium → Playwright)
@@ -140,4 +160,4 @@
 | [OBSERVABILITY.md](OBSERVABILITY.md) | PLG 모니터링 스택 (Grafana Alloy + Grafana Cloud + Deadman Switch) |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | 3-Node 서버 배포, CI/CD 파이프라인, 멀티 아키텍처 빌드 |
 | [EXTERNAL_SERVICES.md](EXTERNAL_SERVICES.md) | Google Gemini, FCM, Discord 연동 |
-| [TROUBLESHOOTING.md](TROUBLESHOOTING.md) | 개발 과정 23가지 핵심 기술 이슈 분석 |
+| [TROUBLESHOOTING.md](TROUBLESHOOTING.md) | 개발 과정 24가지 핵심 기술 이슈 분석 |

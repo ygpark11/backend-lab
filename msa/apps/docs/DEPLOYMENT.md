@@ -100,7 +100,7 @@ RUN npm run build
 - Hybrid Loading: FirebaseConfig 등 핵심 설정 클래스는 "환경변수가 있으면 그것을(Prod), 없으면 내부 파일을(Local)" 읽도록 설계하여 코드 수정 없이 환경 대응.
 
 ### 🛡️ Blue-Green 무중단 배포 & 신뢰성 중심 CI/CD
-기존 단일 컨테이너 교체 방식은 JVM 재기동(15~30초) 동안 502 다운타임이 발생했고, `frontend` 컨테이너가 Nginx 리버스 프록시를 겸해 프론트 배포 시 API까지 잠시 중단되는 한계가 있었습니다. 이를 **상시 `nginx-gateway` 분리 + Backend/Frontend 양쪽 Blue-Green 스위칭**으로 개선했습니다.
+기존 단일 컨테이너 교체 방식은 JVM 재기동(실측 `17.53초` + 헬스체크, 약 20초 이상) 동안 502 다운타임이 발생했고, `frontend` 컨테이너가 Nginx 리버스 프록시를 겸해 프론트 배포 시 API까지 잠시 중단되는 한계가 있었습니다. 이를 **상시 `nginx-gateway` 분리 + Backend/Frontend 양쪽 Blue-Green 스위칭**으로 개선했습니다.
 
 - **테스트 게이트**: CI 파이프라인의 독립 스텝(`Run Tests`)에서 `./gradlew test`가 수행됩니다 (Gradle 9.2.1 + Java 25 툴체인, Spring Boot 4.1.3). 테스트 실패 시(Red) 이후 빌드·배포 단계가 즉시 중단됩니다.
 - **Layered JAR & 빌드 캐시**:
@@ -110,7 +110,7 @@ RUN npm run build
   1. **동시성 제어**: 워크플로우별 `concurrency (cancel-in-progress: false)` + 서버 `flock(/tmp/pstracker-deploy.lock)`으로 동시 `git pull` 및 스위칭 경합을 직렬화합니다.
   2. **Idle 슬롯 기동 & 2단계 검증**: 비활성 슬롯(`blue` ↔ `green`)을 먼저 기동해 Docker healthcheck(`--wait --wait-timeout 120`) 통과 후, 애플리케이션 스모크 테스트(`/actuator/health` UP, `/api/v1/games/search?size=1` 200)와 Caffeine 캐시 워밍(`/api/v1/insights/summary`)을 수행합니다. 실패 시 Idle 슬롯만 중지하고 Active 트래픽은 무영향으로 유지합니다.
   3. **원자적 업스트림 교체**: `.gitignore`된 `deploy/runtime/active-backend.inc` / `active-frontend.inc`를 임시 파일 작성 → `mv` 원자 교체 → `nginx -t` 검증 → `nginx -s reload`로 무중단 전환합니다.
-  4. **Graceful Shutdown & 즉시 롤백**: 전환 후 8초(프론트 3초) 커넥션 드레이닝 대기 뒤 구 슬롯을 `docker compose stop`으로 정상 종료합니다 (`server.shutdown: graceful`, `timeout-per-shutdown-phase: 30s`, `@Async await-termination: 20s`, Docker `stop_grace_period: 40s`). 구 슬롯 컨테이너는 삭제하지 않고 중지 상태로 보존해, 문제 발생 시 `./deploy/rollback.sh <backend|frontend>` 또는 `rollback.yml`로 **재빌드 없이 10~20초 내 즉시 원복**합니다.
+  4. **Graceful Shutdown & 즉시 롤백**: 전환 후 8초(프론트 3초) 커넥션 드레이닝 대기 뒤 구 슬롯을 `docker compose stop`으로 정상 종료합니다 (`server.shutdown: graceful`, `timeout-per-shutdown-phase: 30s`, `@Async await-termination: 20s`, Docker `stop_grace_period: 40s`). 구 슬롯 컨테이너는 삭제하지 않고 중지 상태로 보존해, 문제 발생 시 `./deploy/rollback.sh <backend|frontend>` 또는 `rollback.yml`로 **재빌드 없이 트래픽 전환 약 21초(드레인·중지 포함 약 27초) 내 즉시 원복**합니다. *(실운영 왕복 전환 2회 검증: 외부 `238/238` + 내부 `:8080` `238/238` 총 476요청 에러 0건, Blue+Green 동시 피크 RAM `2.7 GiB / 7.7 GiB`)*
 - **오버랩 구간 안전장치 (ShedLock · 비관적 락 · 로그 분리)**:
   - Blue/Green 동시 기동 구간에서 9개 `@Scheduled` 작업(FCM 푸시·일일 크롤링·AI 배치 등)의 중복 실행을 차단하기 위해 Redis 없이 기존 MySQL 기반 **ShedLock 7 (`shedlock` 테이블 1개, `usingDbTime`)**을 도입하고, VIP 수집 큐 조회에는 `@Lock(PESSIMISTIC_WRITE)`를 적용했습니다.
   - 로그 파일 경합을 막기 위해 `LOGGING_FILE_NAME`을 슬롯별로 분리(`catalog-service-blue.log` / `catalog-service-green.log`)했습니다.

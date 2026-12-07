@@ -1,7 +1,7 @@
 # 🛠️ 트러블 슈팅 로그 (Troubleshooting Log)
 
 > **"문제 정의와 해결 과정의 기록"**
-> PS-Tracker 개발 및 운영 과정에서 발생한 23가지 핵심 기술 이슈의 원인 분석과 해결책을 정리한 엔지니어링 문서입니다.
+> PS-Tracker 개발 및 운영 과정에서 발생한 24가지 핵심 기술 이슈의 원인 분석과 해결책을 정리한 엔지니어링 문서입니다.
 
 ---
 
@@ -222,3 +222,37 @@
 | **MySQL 개선안** *(토큰 AND + 정규화)* | `18/38` (`47.4%`) | `17/38` (`44.7%`) | 인프라 0 추가, 오타·한영 동의어 한계 |
 | **Meilisearch 기본** *(튜닝 없음)* | `32/38` (`84.2%`) | `27/38` (`71.1%`) | 한글 짧은 오타·`charabia` 자모 분리 한계 |
 | **Meilisearch 튜닝** *(운영 적용)* | **`37/38` (`97.4%`)** | **`36/38` (`94.7%`)** | 두벌식 QWERTY-자모 + ASCII 초성 + 동의어 |
+
+### 🚀 Case 24. 단일 ARM64 노드 Blue-Green 무중단 배포: 상시 Gateway 분리 · ShedLock · inode/Bash 트러블슈팅
+* **배경 및 문제 발견:**
+  * 기존 단일 컨테이너 교체(`docker compose up -d --force-recreate`) 방식은 Spring Boot 재기동(실측 `Started CatalogServiceApplication in 16.821s`, 프로세스 `17.53s`)과 헬스체크 동안 외부 HTTPS API뿐 아니라 Node 2/3 내부 크롤러(`:8080`)와 Grafana Alloy 스크래핑까지 **20초 이상 502/연결 거부 다운타임**이 발생.
+  * 기존 `frontend` 컨테이너가 정적 SPA 서빙과 API 리버스 프록시(`nginx.prod.conf`)를 겸하고 있어, 프론트엔드만 배포해도 백엔드 API 연결이 끊기고 Nginx Rate-Limit 메모리 존이 초기화되는 구조적 결합이 존재.
+  * 단일 노드에서 Blue/Green 두 백엔드 컨테이너가 겹쳐 뜨는 구간(Overlap)에는 9개 `@Scheduled` 배치(FCM 푸시·크롤링·AI 요약·검색 리싱크 등)가 양쪽에서 중복 실행될 위험이 있음.
+* **아키텍처 의사결정:**
+  * **상시 `nginx-gateway` 분리 (Option A 채택 vs Caddy 내부 루프백 Option B 기각):** `frontend-blue/green`은 순수 정적 파일 서빙(`nginx.static.conf`)으로 축소하고, 상시 실행되는 `nginx-gateway`가 외부(`:80`), 내부 크롤러(`:8080`), Grafana Alloy(`:18080`) 3개 인입 경로를 단일 관문으로 통합. 덕분에 프론트·백엔드 독립 무중단 전환, 게이트웨이 설정만 ~15초 단독 리로드, Deadman Switch 오탐(`up == 0`) 0건, Grafana Cloud Active Series 증가 0을 동시에 달성.
+  * **ShedLock 7.12.0(MySQL 자연키 PK `name`) + 비관적 락(`PESSIMISTIC_WRITE`):** Redis 추가 없이 기존 MySQL에 `shedlock` 테이블 1개를 두고 9개 스케줄러에 고유 `@SchedulerLock`(`usingDbTime`)을 적용, VIP 수집 큐 조회에는 `PESSIMISTIC_WRITE`를 걸어 오버랩 구간 중복 실행을 차단.
+  * **리소스 격리 & 즉시 롤백:** 백엔드 슬롯당 `cpus: '1.5'` 제한, `server.shutdown: graceful`(30s) + 커넥션 드레인(8s) + 슬롯별 로그 분리(`catalog-service-blue/green.log`), 직전 컨테이너는 `stop` 상태로 보존해 재빌드 없이 `docker start`로 즉시 원복.
+* **트러블슈팅 1 — Docker 단일 파일 바인드 마운트의 inode 불일치:**
+  * **현상:** 운영 서버에서 `git pull` 시 파일이 새 inode로 원자 교체되면, 단일 파일로 바인드 마운트된 `Caddyfile`이나 `nginx.conf`는 컨테이너 내부에서 구 inode를 계속 참조해 `reload`를 실행해도 변경 사항이 반영되지 않는 문제.
+  * **해결:** `nginx-gateway`는 디렉토리 단위 마운트(`./nginx:/etc/nginx/conf.d:ro`)로 전환해 inode 교체 영향을 제거했고, `Caddyfile`은 `deploy-gateway.yml`에서 호스트와 컨테이너 내부의 `sha256sum`을 비교해 불일치 시에만 `up -d --force-recreate caddy`를 실행하도록 자동화.
+* **트러블슈팅 2 — Bash `if ! func` 내부 `set -e` 무력화로 인한 스모크 테스트 거짓 통과:**
+  * **현상:** 최초 Cutover 검증 중 스모크 테스트 2번째 호출 경로 오타(`/api/v1/games?size=1`, 실제 경로는 `/api/v1/games/search?size=1`)로 `404`가 발생했음에도 `deploy-backend.sh`가 스모크 테스트 통과로 판정.
+  * **원인 분석:** Bash는 `set -e`가 켜져 있어도 `if ! run_smoke_test; then`처럼 **조건식 내부에서 호출된 함수 안에서는 `errexit`를 비활성화**한다. 따라서 2번째 `curl`이 `exit 1`을 반환해도 함수가 중단되지 않고, 3번째 캐시 워밍 `curl`의 `exit 0`이 함수 최종 반환값이 됨.
+  * **해결:** API 스모크 경로를 `/api/v1/games/search?size=1`로 수정하고, `deploy-backend.sh`·`deploy-frontend.sh` 스모크 함수 내 모든 검증 명령에 명시적 `|| return 1`을 추가해 단 하나의 체크라도 실패하면 즉시 스위칭을 중단하도록 보강.
+* **트러블슈팅 3 — 최초 1회 Cutover 시 `:8080` 포트 충돌 및 선행 `caddy reload` 502 방어:**
+  * **현상:** 구 단일 컨테이너(`ps-tracker-api`)가 호스트 `:8080`을 점유한 상태에서 Blue-Green 워크플로우가 푸시되면, `nginx-gateway` 기동 전 `deploy-gateway.yml`이 `Caddyfile`(`reverse_proxy nginx-gateway:80`)을 선행 리로드해 즉시 502가 발생할 수 있는 구조.
+  * **해결:** `deploy-gateway.yml`·`deploy-observability.yml`·`common.sh`에 `ps-tracker-gateway` 기동 여부 및 구 컨테이너 포트 점유 사전 가드를 넣어, 최초 1회 Cutover 이전에는 기존 서비스를 무영향으로 보호한 뒤 안전하게 전환 완료.
+* **Result (Node 1 ARM64 2 vCPU · 8GB RAM 실운영 실측):**
+  * **연속 왕복 전환(`blue → green → blue`, 총 ~145초간 0.5초 간격 프로브):** 외부 HTTPS `238/238` (**성공률 100.00%**, `avg 74.2ms / p95 120.8ms / max 317.8ms`), 내부 크롤러 `:8080` `238/238` (**성공률 100.00%**, `avg 7.5ms / p95 11.7ms / max 123.6ms`) — **총 476회 요청 중 에러 0건**.
+  * **Blue+Green 동시 `healthy` 피크 메모리 실측:** 호스트 전체 **`2.7 GiB / 7.7 GiB` (35%, Swap `68 KiB`)**, `ps-tracker-api-blue` `712.4 MiB` + `ps-tracker-api-green` `646.3 MiB` + `ps-tracker-gateway` **`7.51 MiB`** + `ps-tracker-web-blue` `5.17 MiB`로 85% 알람 임계치 대비 50%p 여유 확보.
+  * **즉시 롤백 실측 (`rollback.sh backend` 2회 반복):** 트래픽 원복 **`~21초`**, 드레인·구 슬롯 정지 포함 전체 **`26.88초` / `26.85초`** (무중단 에러 0건).
+  * **CI/CD 및 테스트:** `Deploy Face` `57초`, `Deploy Brain` `2분 28초`, `Reload Gateway & Caddy` `15초`, `ShedLock` 실조회 `0.001초`, 단위·통합 회귀 테스트 **44개 스위트 · 254개 테스트 0 실패**.
+
+| 지표 *(Node 1 ARM64 실운영 실측)* | Before *(단일 컨테이너 교체)* | After *(Blue-Green + 상시 Gateway)* | 비고 |
+| :--- | :---: | :---: | :--- |
+| **배포/롤백 중 다운타임** | **~20초+** *(JVM 부팅 `17.53s` + 헬스체크)* | **`0초` (에러 `0 / 476건`, `100.00%`)** | 왕복 전환 2회 · 외부+내부 `:8080` 동시 검증 |
+| **전환 중 외부 API 응답 지연** | `502 Bad Gateway` 발생 | **`avg 74.2ms` / `p95 120.8ms`** | `https://ps-signal.com/api/v1/games/search?size=1` |
+| **전환 중 내부 크롤러 `:8080`** | 연결 거부 / 수집 실패 | **`avg 7.5ms` / `p95 11.7ms`** | `http://127.0.0.1:8080/actuator/health` |
+| **장애 롤백 소요 시간** | 재빌드·재배포 필요 (수 분) | **트래픽 전환 `~21초`** *(전체 `26.9초`)* | `docker start` 직전 슬롯 즉시 원복 |
+| **프론트·게이트웨이 변경 영향** | API 커넥션·Rate-Limit 초기화 | **API 무영향** *(Gateway 단독 리로드 `15초`)* | 상시 `nginx-gateway` (`RAM 7.51 MiB`) |
+| **Blue+Green 동시 피크 RAM** | 단일 슬롯만 운영 | **`2.7 GiB / 7.7 GiB` (`35%`)** | 양쪽 `healthy` 순간 `free -h` · Swap `68 KiB` |
