@@ -2,9 +2,11 @@ package com.pstracker.catalog_service.scraping.repository;
 
 import com.pstracker.catalog_service.scraping.domain.ScrapingRequest;
 import com.pstracker.catalog_service.scraping.domain.ScrapingRequestStatus;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -15,7 +17,8 @@ import java.util.Optional;
 
 public interface ScrapingRequestRepository extends JpaRepository<ScrapingRequest, Long> {
 
-    // PENDING 상태인 요청 중 가장 오래된 1건만 가져오기 (Limit 1로 메모리 과부하 방지)
+    // PENDING 상태인 요청 중 가장 오래된 1건만 비관적 락으로 가져오기 (Blue-Green 중복 픽업 방지)
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<ScrapingRequest> findFirstByStatusOrderByCreatedAtAsc(ScrapingRequestStatus status);
 
     // 특정 유저가 특정 시간 이후에 요청한 횟수 카운트

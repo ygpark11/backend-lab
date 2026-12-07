@@ -2,6 +2,7 @@ package com.pstracker.catalog_service.search;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.context.annotation.Profile;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -19,6 +20,7 @@ public class GameSearchSyncScheduler {
     private final GameSearchIndexService indexService;
 
     @Scheduled(cron = "0 0 5 * * *", zone = "Asia/Seoul")
+    @SchedulerLock(name = "GameSearchSyncScheduler_scheduledFullReindex", lockAtMostFor = "10m", lockAtLeastFor = "1m")
     public void scheduledFullReindex() {
         try {
             int count = indexService.reindexAll();

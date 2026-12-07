@@ -49,8 +49,8 @@ RUN apk upgrade --no-cache && \
     cp /usr/share/zoneinfo/$TZ /etc/localtime && \
     echo $TZ > /etc/timezone
 
-# Nginx 설정 파일 덮어쓰기
-COPY nginx.prod.conf /etc/nginx/conf.d/default.conf
+# 정적 SPA 서빙 전용 Nginx 설정 복사 (API 게이트웨이·Rate Limit은 상시 nginx-gateway가 담당)
+COPY nginx.static.conf /etc/nginx/conf.d/default.conf
 
 # 빌드된 결과물(dist)을 Nginx 웹 루트로 복사
 COPY --from=builder /app/dist /usr/share/nginx/html

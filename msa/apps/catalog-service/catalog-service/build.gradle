@@ -59,6 +59,10 @@ dependencies {
     // DB Driver
     runtimeOnly 'com.mysql:mysql-connector-j'
 
+    // Distributed Scheduler Lock (Blue-Green 오버랩 구간 @Scheduled 중복 실행 방지, Spring Boot 4 호환 7.x)
+    implementation 'net.javacrumbs.shedlock:shedlock-spring:7.12.0'
+    implementation 'net.javacrumbs.shedlock:shedlock-provider-jdbc-template:7.12.0'
+
     // Lombok & Processors (JDK 25 호환을 위해 1.18.42 명시)
     compileOnly 'org.projectlombok:lombok:1.18.42'
     annotationProcessor 'org.projectlombok:lombok:1.18.42'

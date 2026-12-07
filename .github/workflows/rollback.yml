@@ -1,0 +1,32 @@
+name: Rollback Blue-Green Slot
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: '롤백 대상 (backend 또는 frontend)'
+        required: true
+        type: choice
+        options:
+          - backend
+          - frontend
+
+concurrency:
+  group: rollback-${{ inputs.target }}
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Execute Immediate Rollback via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ubuntu
+          key: ${{ secrets.SSH_KEY }}
+          script: |
+            set -euo pipefail
+            cd ~/backend-lab/msa
+            chmod +x deploy/*.sh
+            ./deploy/rollback.sh "${{ inputs.target }}"

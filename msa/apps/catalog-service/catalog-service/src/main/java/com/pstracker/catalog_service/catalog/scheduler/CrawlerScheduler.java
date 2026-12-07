@@ -5,6 +5,7 @@ import com.pstracker.catalog_service.global.client.collector.CollectorClientMana
 import com.pstracker.catalog_service.global.client.collector.dto.CrawlTriggerRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -34,6 +35,7 @@ public class CrawlerScheduler {
      * 각 수집기는 자체 SHARD_ID 환경변수로 담당 범위를 결정함.
      */
     @Scheduled(cron = "0 0 0 * * *", zone = "Asia/Seoul")
+    @SchedulerLock(name = "CrawlerScheduler_scheduleCrawling", lockAtMostFor = "15m", lockAtLeastFor = "1m")
     public void scheduleCrawling() {
         log.info("Scheduled Task: Triggering Batch Crawlers ({} instances)...", clientManager.getAll().size());
         dispatchBatchCrawls("배치 수집기");
@@ -45,6 +47,7 @@ public class CrawlerScheduler {
      * 인스턴스가 1개면 전체 타입을 혼자 처리, 2개면 각 1개씩 담당.
      */
     @Scheduled(cron = "0 30 15 * * *", zone = "Asia/Seoul")
+    @SchedulerLock(name = "CrawlerScheduler_scheduleRankingCrawling", lockAtMostFor = "10m", lockAtLeastFor = "1m")
     public void scheduleRankingCrawling() {
         log.info("Scheduled Task: Triggering Ranking Crawlers...");
         List<CollectorApiClient> clients = clientManager.getAll();

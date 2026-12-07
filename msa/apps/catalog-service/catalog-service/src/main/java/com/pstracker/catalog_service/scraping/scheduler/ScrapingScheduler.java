@@ -6,6 +6,7 @@ import com.pstracker.catalog_service.scraping.domain.ScrapingRequest;
 import com.pstracker.catalog_service.scraping.service.ScrapingQueueManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -22,6 +23,7 @@ public class ScrapingScheduler {
     private String internalSecretKey;
 
     @Scheduled(fixedDelay = 10000)
+    @SchedulerLock(name = "ScrapingScheduler_processQueue", lockAtMostFor = "30s", lockAtLeastFor = "2s")
     public void processQueue() {
         ScrapingRequest request = scrapingQueueManager.markNextRequestAsProcessing();
         if (request == null) return;
@@ -39,6 +41,7 @@ public class ScrapingScheduler {
     }
 
     @Scheduled(fixedDelay = 600_000)
+    @SchedulerLock(name = "ScrapingScheduler_recoverStuckJobs", lockAtMostFor = "5m", lockAtLeastFor = "30s")
     public void recoverStuckJobs() {
         scrapingQueueManager.recoverStuckProcessingJobs();
     }

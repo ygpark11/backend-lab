@@ -1,0 +1,41 @@
+name: Reload Gateway & Caddy
+
+on:
+  push:
+    branches: [ "master" ]
+    paths:
+      - 'msa/nginx/gateway.conf'
+      - 'msa/Caddyfile'
+      - '.github/workflows/deploy-gateway.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-gateway
+  cancel-in-progress: false
+
+jobs:
+  reload-gateway:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Reload Nginx Gateway & Caddy via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ubuntu
+          key: ${{ secrets.SSH_KEY }}
+          script: |
+            set -euo pipefail
+            cd ~/backend-lab/msa
+            flock -w 300 /tmp/pstracker-deploy.lock bash -c '
+              set -euo pipefail
+              git pull origin master
+              if [ "$(docker inspect -f "{{.State.Running}}" ps-tracker-gateway 2>/dev/null || echo false)" != "true" ]; then
+                echo "ps-tracker-gateway가 아직 기동 전(최초 전환 대기)이므로 Gateway/Caddy 리로드를 건너뜁니다."
+                exit 0
+              fi
+              docker exec ps-tracker-gateway nginx -t
+              docker exec ps-tracker-gateway nginx -s reload
+              if [ "$(docker inspect -f "{{.State.Running}}" ps-tracker-caddy 2>/dev/null || echo false)" = "true" ]; then
+                docker exec ps-tracker-caddy caddy reload --config /etc/caddy/Caddyfile
+              fi
+            '

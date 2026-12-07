@@ -6,6 +6,7 @@ import com.pstracker.catalog_service.notification.repository.FcmTokenRepository;
 import com.pstracker.catalog_service.notification.service.FcmService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -26,6 +27,7 @@ public class PushScheduler {
      * 매일 오후 7시 실행
      */
     @Scheduled(cron = "0 0 19 * * *", zone = "Asia/Seoul")
+    @SchedulerLock(name = "PushScheduler_sendClosingSoonPush", lockAtMostFor = "10m", lockAtLeastFor = "1m")
     public void sendClosingSoonPush() {
         log.info("마감 임박 게임 푸시 알림 스케줄러 실행");
         long closingSoonCount = insightsService.getInsightsSummary().closingSoonCount();
@@ -56,6 +58,7 @@ public class PushScheduler {
      * 매일 오후 3시 실행
      */
     @Scheduled(cron = "0 0 15 * * *", zone = "Asia/Seoul")
+    @SchedulerLock(name = "PushScheduler_sendNewDiscountPush", lockAtMostFor = "10m", lockAtLeastFor = "1m")
     public void sendNewDiscountPush() {
         log.info("신규 할인 게임 푸시 알림 스케줄러 실행");
         long newDiscountCount = insightsService.getInsightsSummary().newDiscountCount();

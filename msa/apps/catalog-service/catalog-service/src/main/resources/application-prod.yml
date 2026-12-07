@@ -19,9 +19,18 @@ spring:
     password: ${MYSQL_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+  task:
+    execution:
+      shutdown:
+        await-termination: true
+        await-termination-period: 20s
+
 logging:
   file:
-    name: /var/log/pstracker/catalog-service.log
+    name: ${LOGGING_FILE_NAME:/var/log/pstracker/catalog-service.log}
   logback:
     rollingpolicy:
       max-file-size: 10MB
@@ -37,6 +46,7 @@ logging:
 
 server:
   forward-headers-strategy: native
+  shutdown: graceful
 
 # crawler.primary-url / secondary-url / secret-key 은 docker-compose .env에서 주입
 

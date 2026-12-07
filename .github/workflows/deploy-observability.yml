@@ -4,9 +4,14 @@ on:
   push:
     branches: [ "master" ]
     paths:
-      - 'msa/config.alloy'                           # Alloy 설정 파일이 바뀌거나
-      - 'msa/docker-compose-brain.yml'               # 신규 서버(A1) 설정이 변경되거나
-      - '.github/workflows/deploy-observability.yml' # 이 파일 자체가 변경될 때
+      - 'msa/config.alloy'
+      - 'msa/docker-compose-brain.yml'
+      - '.github/workflows/deploy-observability.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-observability
+  cancel-in-progress: false
 
 jobs:
   deploy-alloy:
@@ -19,16 +24,13 @@ jobs:
           username: ubuntu
           key: ${{ secrets.SSH_KEY }}
           script: |
+            set -euo pipefail
             cd ~/backend-lab/msa
-
-            # 1. 최신 설정파일(config.alloy 등) 받기
-            git pull origin master
-
-            # 2. 최신 공식 이미지 당겨오기
+            flock -w 300 /tmp/pstracker-deploy.lock git pull origin master
+            if [ "$(docker inspect -f '{{.State.Running}}' ps-tracker-gateway 2>/dev/null || echo false)" != "true" ]; then
+              echo "ps-tracker-gateway가 아직 기동 전(최초 전환 대기)이므로 Alloy 재시작을 건너뜁니다."
+              exit 0
+            fi
             docker compose -f docker-compose-brain.yml pull alloy
-
-            # 3. Alloy 컨테이너 확실하게 재시작 (설정 파일 갱신 보장 옵션 추가)
             docker compose -f docker-compose-brain.yml up -d --force-recreate alloy
-
-            # 4. 불필요한 이미지 찌꺼기 청소
             docker image prune -f

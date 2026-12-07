@@ -26,6 +26,7 @@ apps/frontend/*.log
 
 # Security & Backup
 *.sql
+!deploy/sql/*.sql
 *.key
 *.pem
 *.pub
@@ -38,6 +39,9 @@ firebase-service-account.json
 
 # Crawler Cache
 concept_map.json
+
+# Blue-Green 런타임 상태 파일 (서버별 active 슬롯·업스트림 동적 파일 — git pull 충돌 방지)
+deploy/runtime/
 
 # 클로드 관련 파일
 .claude/

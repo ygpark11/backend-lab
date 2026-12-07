@@ -1,4 +1,3 @@
 ps-signal.com, www.ps-signal.com {
-    encode zstd gzip
-    reverse_proxy frontend:80
+    reverse_proxy nginx-gateway:80
 }
