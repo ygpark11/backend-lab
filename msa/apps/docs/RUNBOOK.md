@@ -65,12 +65,29 @@ docker compose -f docker-compose-local.yml logs -f
 
 ## 3. 운영 서버 배포
 
-### Node 1 (Brain, A1 ARM64)
+### Node 1 (Brain, A1 ARM64 — Blue-Green 무중단 배포 & 즉시 롤백)
+평시에는 `master` 푸시 시 GitHub Actions가 자동으로 Blue-Green 배포를 수행합니다. 수동 배포·롤백·무중단 검증이 필요할 때는 아래 스크립트를 사용합니다.
+
 ```bash
-docker compose -f docker-compose-brain.yml pull
-docker compose -f docker-compose-brain.yml up -d
-docker image prune -f
+cd ~/backend-lab/msa
+
+# 현재 Active 슬롯 및 컨테이너 상태 확인
+cat deploy/runtime/backend.color deploy/runtime/frontend.color
+docker compose -f docker-compose-brain.yml ps
+
+# 수동 Blue-Green 배포 (특정 커밋 SHA 또는 latest)
+./deploy/deploy-backend.sh latest
+./deploy/deploy-frontend.sh latest
+
+# 문제 발생 시 직전 중지 슬롯으로 10~20초 내 즉시 롤백 (GitHub Actions rollback.yml도 지원)
+./deploy/rollback.sh backend
+./deploy/rollback.sh frontend
+
+# 배포 중 무중단(0% 에러) 실전 검증 프로브 (120초 동안 외부 HTTPS + 내부 :8080 연속 호출)
+./deploy/verify-zero-downtime.sh 120
 ```
+
+> **ShedLock 분산 락 테이블:** Blue-Green 오버랩 구간의 스케줄러 중복 실행 방지를 위해 MySQL에 `shedlock` 테이블(`deploy/sql/shedlock.sql`)이 필요합니다. 최초 DB 구축 시 Adminer 또는 `mysql` CLI로 적용하세요.
 
 ### Meilisearch 초기 기동 및 수동 재색인 (Node 1)
 `meilisearch`는 영구 데이터 인프라(`meili_data` 볼륨)로 `deploy-brain.yml`이 자동 재시작하지 않으므로 최초 1회 기동 후 상시 유지합니다.
@@ -78,9 +95,10 @@ docker image prune -f
 # 최초 기동 (내부 네트워크 전용)
 docker compose -f docker-compose-brain.yml up -d --wait meilisearch
 
-# 상태 및 실측 리소스 확인
-docker stats --no-stream ps-tracker-meilisearch ps-tracker-api
-docker logs --tail 50 ps-tracker-api | grep -i meili
+# 상태 및 실측 리소스 확인 (현재 Active 슬롯 자동 참조)
+ACTIVE_API="ps-tracker-api-$(cat deploy/runtime/backend.color)"
+docker stats --no-stream ps-tracker-meilisearch "$ACTIVE_API"
+docker logs --tail 50 "$ACTIVE_API" | grep -i meili
 ```
 - 인덱스가 비어 있으면 `catalog-service` 기동 시 자동으로 전체 색인하며, 매일 `05:00 KST` 스케줄러(`GameSearchSyncScheduler`)가 전체 보정합니다.
 - 수동 전체 재색인이 필요하면 관리자 권한으로 `POST /api/v1/admin/search/reindex`를 호출합니다.

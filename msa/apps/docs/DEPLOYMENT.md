@@ -63,11 +63,13 @@ graph TD
 
 | 파일명 | 역할 | 트리거 조건 |
 | :--- | :--- | :--- |
-| `deploy-brain.yml` | Backend(Java) 빌드·테스트 및 Node 1 배포 | `apps/catalog-service/**` 변경 시 |
-| `deploy-face.yml` | Frontend(React) 빌드 및 Node 1 배포 | `apps/frontend/**` 변경 시 |
+| `deploy-brain.yml` | Backend(Java) 테스트·빌드 및 Blue-Green 무중단 배포 | `apps/catalog-service/**`, `docker-compose-brain.yml`, `deploy/deploy-backend.sh` 변경 시 |
+| `deploy-face.yml` | Frontend(React) 빌드 및 Blue-Green 무중단 배포 | `apps/frontend/**`, `docker-compose-brain.yml`, `deploy/deploy-frontend.sh` 변경 시 |
+| `deploy-gateway.yml` | 상시 `nginx-gateway` 무중단 리로드 및 `Caddyfile` 변경 시 재생성 | `nginx/gateway.conf`, `Caddyfile` 변경 시 |
 | `deploy-hand.yml` | Crawler(Python) 빌드 및 Node 2 (Shard A) 배포 | `apps/collector-service/**` 변경 시 |
 | `deploy-hand-3.yml` | Crawler(Python) 빌드 및 Node 3 (Shard B) 배포 | `apps/collector-service/**` 변경 시 |
-| `deploy-observability.yml` | Alloy(Monitoring) 설정 배포 및 재시작 | `config.alloy` 변경 시 |
+| `deploy-observability.yml` | Alloy(Monitoring) 설정 배포 및 재시작 | `config.alloy`, `docker-compose-brain.yml` 변경 시 |
+| `rollback.yml` | Backend / Frontend 직전 슬롯 즉시 롤백 (`workflow_dispatch`) | 수동 실행 (GitHub Actions UI) |
 
 ### 🛠️ 빌드 타임 변수 주입 전략 (Frontend)
 React는 런타임에 환경변수를 읽을 수 없으므로, Docker 빌드 시점에 값을 주입하는 것이 핵심입니다.
@@ -97,17 +99,23 @@ RUN npm run build
 - Server .env: CD 단계(런타임)의 DB 비밀번호, Discord URL 등은 운영 서버 내부 `.env` 파일로 격리.
 - Hybrid Loading: FirebaseConfig 등 핵심 설정 클래스는 "환경변수가 있으면 그것을(Prod), 없으면 내부 파일을(Local)" 읽도록 설계하여 코드 수정 없이 환경 대응.
 
-### 🛡️ 신뢰성 중심 배포 & CI/CD 최적화 (Reliability-First & Cached CI/CD)
-기존에는 빌드 속도를 위해 테스트를 생략(`-x test`)했으나, 안정성 확보를 위해 **배포 전 테스트 수행과 배포 후 헬스체크 검증을 의무화**했습니다.
+### 🛡️ Blue-Green 무중단 배포 & 신뢰성 중심 CI/CD
+기존 단일 컨테이너 교체 방식은 JVM 재기동(15~30초) 동안 502 다운타임이 발생했고, `frontend` 컨테이너가 Nginx 리버스 프록시를 겸해 프론트 배포 시 API까지 잠시 중단되는 한계가 있었습니다. 이를 **상시 `nginx-gateway` 분리 + Backend/Frontend 양쪽 Blue-Green 스위칭**으로 개선했습니다.
+
 - **테스트 게이트**: CI 파이프라인의 독립 스텝(`Run Tests`)에서 `./gradlew test`가 수행됩니다 (Gradle 9.2.1 + Java 25 툴체인, Spring Boot 4.1.3). 테스트 실패 시(Red) 이후 빌드·배포 단계가 즉시 중단됩니다.
 - **Layered JAR & 빌드 캐시**:
   - `catalog-service` 이미지는 `eclipse-temurin:25-jdk-noble` 빌더에서 `./gradlew bootJar` 후 `extract --layers --launcher`로 의존성·로더·애플리케이션 레이어를 분리해 `eclipse-temurin:25-jre-noble` 런타임에 복사합니다.
-  - `deploy-brain.yml`과 `deploy-face.yml` 모두 `actions/cache@v4` 및 `docker/build-push-action@v6`의 GitHub Actions Buildx 캐시(`cache-from/to: type=gha,mode=max`, `scope=brain` / `scope=face`)를 적용해 재빌드 시간을 단축했습니다.
-- **헬스체크 자동 검증 (`--wait`)**:
-  - `catalog-service` 컨테이너는 `curl` 패키지 설치 없이 내장 `bash` `/dev/tcp/127.0.0.1/8080`으로 `/actuator/health` 200 응답을 확인합니다.
-  - SSH 배포 단계에서 `docker compose -f docker-compose-brain.yml up -d --wait --wait-timeout 120 catalog-service`를 실행하여, 신규 컨테이너가 실제로 `(healthy)` 상태에 도달하지 못하면 최근 로그 50줄을 출력하고 CI를 즉시 실패 처리합니다.
+  - `deploy-brain.yml`과 `deploy-face.yml` 모두 `actions/cache@v4` 및 `docker/build-push-action@v6`의 GitHub Actions Buildx 캐시(`cache-from/to: type=gha,mode=max`, `scope=brain` / `scope=face`)를 적용하고, **커밋 SHA(`:${github.sha}`) + `:latest` 이중 태깅**으로 배포 버전을 추적합니다.
+- **Blue-Green 무중단 스위칭 (`deploy/deploy-backend.sh`, `deploy/deploy-frontend.sh`)**:
+  1. **동시성 제어**: 워크플로우별 `concurrency (cancel-in-progress: false)` + 서버 `flock(/tmp/pstracker-deploy.lock)`으로 동시 `git pull` 및 스위칭 경합을 직렬화합니다.
+  2. **Idle 슬롯 기동 & 2단계 검증**: 비활성 슬롯(`blue` ↔ `green`)을 먼저 기동해 Docker healthcheck(`--wait --wait-timeout 120`) 통과 후, 애플리케이션 스모크 테스트(`/actuator/health` UP, `/api/v1/games/search?size=1` 200)와 Caffeine 캐시 워밍(`/api/v1/insights/summary`)을 수행합니다. 실패 시 Idle 슬롯만 중지하고 Active 트래픽은 무영향으로 유지합니다.
+  3. **원자적 업스트림 교체**: `.gitignore`된 `deploy/runtime/active-backend.inc` / `active-frontend.inc`를 임시 파일 작성 → `mv` 원자 교체 → `nginx -t` 검증 → `nginx -s reload`로 무중단 전환합니다.
+  4. **Graceful Shutdown & 즉시 롤백**: 전환 후 8초(프론트 3초) 커넥션 드레이닝 대기 뒤 구 슬롯을 `docker compose stop`으로 정상 종료합니다 (`server.shutdown: graceful`, `timeout-per-shutdown-phase: 30s`, `@Async await-termination: 20s`, Docker `stop_grace_period: 40s`). 구 슬롯 컨테이너는 삭제하지 않고 중지 상태로 보존해, 문제 발생 시 `./deploy/rollback.sh <backend|frontend>` 또는 `rollback.yml`로 **재빌드 없이 10~20초 내 즉시 원복**합니다.
+- **오버랩 구간 안전장치 (ShedLock · 비관적 락 · 로그 분리)**:
+  - Blue/Green 동시 기동 구간에서 9개 `@Scheduled` 작업(FCM 푸시·일일 크롤링·AI 배치 등)의 중복 실행을 차단하기 위해 Redis 없이 기존 MySQL 기반 **ShedLock 7 (`shedlock` 테이블 1개, `usingDbTime`)**을 도입하고, VIP 수집 큐 조회에는 `@Lock(PESSIMISTIC_WRITE)`를 적용했습니다.
+  - 로그 파일 경합을 막기 위해 `LOGGING_FILE_NAME`을 슬롯별로 분리(`catalog-service-blue.log` / `catalog-service-green.log`)했습니다.
 - **인프라 컨테이너 분리 원칙**:
-  - `mysql`, `meilisearch`, `caddy`, `adminer` 같은 영구 데이터·인프라 컨테이너는 앱 배포(`deploy-brain.yml`) 때마다 재시작하지 않고 서버에 상시 유지합니다. `meilisearch`는 `ps-network` 내부 전용(외부 포트 미노출, `wget` 헬스체크, `0.5 CPU / 384M RAM`, `meili_data` 볼륨)으로 운영되며 장애 시 API가 MySQL로 자동 폴백합니다.
+  - `mysql`, `meilisearch`, `nginx-gateway`, `caddy`, `adminer` 같은 영구 데이터·관문 컨테이너는 앱 배포 때마다 재시작하지 않고 상시 유지합니다. `meilisearch`는 `ps-network` 내부 전용(외부 포트 미노출, `wget` 헬스체크, `0.5 CPU / 384M RAM`, `meili_data` 볼륨)으로 운영되며 장애 시 API가 MySQL로 자동 폴백합니다.
 
 ---
 
@@ -120,11 +128,11 @@ Nginx + Certbot 방식에서 **Caddy**로 전환하여 SSL 인증서 관리를 �
 ```
 ps-signal.com, www.ps-signal.com {
     encode zstd gzip
-    reverse_proxy frontend:80
+    reverse_proxy nginx-gateway:80
 }
 ```
 
-이 4줄만으로 Let's Encrypt 인증서 발급·갱신, HTTPS 리다이렉트, `zstd`/`gzip` 응답 압축까지 Caddy가 내부에서 모두 처리합니다. 별도의 crontab, certbot 컨테이너, 볼륨 마운트가 필요 없습니다. 또한 `deploy-face.yml`은 `msa/Caddyfile` 변경을 트리거로 감지하고, 배포 시 호스트와 컨테이너 내부 `Caddyfile`의 `sha256sum`이 달라진 경우에만 `caddy` 컨테이너를 자동 재생성해 평시 프론트 배포의 무중단을 유지합니다.
+이 4줄만으로 Let's Encrypt 인증서 발급·갱신, HTTPS 리다이렉트, `zstd`/`gzip` 응답 압축까지 Caddy가 내부에서 모두 처리합니다. 별도의 crontab, certbot 컨테이너, 볼륨 마운트가 필요 없습니다. 또한 `deploy-gateway.yml`은 `msa/Caddyfile` 및 `msa/nginx/gateway.conf` 변경을 감지해 `nginx-gateway`를 무중단 리로드하고, `Caddyfile`의 `sha256sum`이 달라진 경우(단일 파일 바인드 마운트 inode 변경)에만 `caddy` 컨테이너를 자동 재생성합니다.
 
 > **이전 방식 (Nginx + Certbot, 현재 미사용)**
 >
@@ -132,11 +140,15 @@ ps-signal.com, www.ps-signal.com {
 > 서버 이전 시마다 certbot 컨테이너·crontab·볼륨 마운트를 모두 재구성해야 하는 운영 부담이 있었으며,
 > Oracle A1 신규 서버 이전을 계기로 Caddy로 전환하여 이 부담을 완전히 제거했습니다.
 
-### 🛡️ Nginx 4단계 API Rate Limiting & 경로 보호 (`nginx.prod.conf`)
+### 🛡️ 상시 Nginx Gateway (`nginx/gateway.conf`) — 3포트 역할 분리 & 4단계 API Rate Limiting
 
-외부 트래픽이 모두 `Caddy → Nginx → Spring Boot` 단일 경로로 진입하므로, JVM·BCrypt·DB 부하가 발생하기 전에 Nginx 앞단에서 경로별 차등 속도 제한을 적용합니다.
+기존 `frontend` 컨테이너에서 리버스 프록시 책임을 분리해 상시 실행되는 `nginx-gateway`로 독립시켰습니다. 덕분에 프론트엔드(`frontend-blue/green`, `nginx.static.conf`) 배포 시에도 API 트래픽·Rate Limit 상태·크롤러 통신이 전혀 끊기지 않으며, `nginx/gateway.conf` 변경 시 React 재빌드 없이 `nginx -s reload`로 즉시 반영됩니다 (`./nginx:/etc/nginx/conf.d:ro` 디렉터리 마운트로 inode 변경 대응).
 
-- **Real IP 복원**: `frontend` 컨테이너는 외부 포트 없이 Docker 내부망(`expose: 80`)으로만 Caddy와 통신합니다. 사설망 대역(`172.16.0.0/12`, `10.0.0.0/8`, `192.168.0.0/16`)에서 전달된 `X-Forwarded-For`에 `real_ip_recursive on`을 적용해 실제 클라이언트 IP를 복원하고 헤더 스푸핑 우회를 차단합니다.
+- **3개 포트 역할 분리**:
+  - `:80` *(Docker 내부 전용, Caddy 진입점)*: 외부 도메인 라우팅, 4단계 Rate Limiting, 보안 헤더(`CSP`, `X-Frame-Options`), SNS OG 크롤러 리라이트, 내부 경로 `404` 차단
+  - `:8080` *(호스트 바인딩, OCI VCN 내부망 전용)*: Node 2/3 크롤러(`http://10.0.0.12:8080`)의 수집 요청을 Active 백엔드 슬롯으로 무중단 포워딩 (`client_max_body_size 20m`, `proxy_read_timeout 120s`)
+  - `:18080` *(Docker 내부 전용, 호스트 미노출)*: Grafana Alloy의 `/actuator/prometheus` 스크래핑 및 게이트웨이 `/nginx-health` 헬스체크 전용
+- **Real IP 복원**: `nginx-gateway`의 `:80` 포트는 외부 노출 없이 Docker 내부망으로만 Caddy와 통신합니다. 사설망 대역(`172.16.0.0/12`, `10.0.0.0/8`, `192.168.0.0/16`)에서 전달된 `X-Forwarded-For`에 `real_ip_recursive on`을 적용해 실제 클라이언트 IP를 복원하고 헤더 스푸핑 우회를 차단합니다.
 - **표준 `429` 응답 & UI 연동**: `limit_req_status 429`를 명시하여 Nginx 기본값(`503`)으로 인해 프론트엔드 `backend-booting` 화면이 오동작하는 것을 방지하고, `client.js`에서 `429` 안내 토스트를 표시합니다.
 
 | 구분 | 대상 경로 | 제한 (`rate` / `burst`) | 설계 근거 |
@@ -145,9 +157,9 @@ ps-signal.com, www.ps-signal.com {
 | **토큰 재발급** | `/api/v1/auth/reissue` | `10r/m`, `burst=10 nodelay` | 다중 탭·공유 IP Silent Refresh 허용 + 무한 루프 차단 |
 | **검색·자동완성** | `/api/v1/games/search`, `/api/v1/games/suggest` | `5r/s`, `burst=15 nodelay` | Meilisearch·MySQL 하이브리드 검색 남용 및 폴백 시 DB 부하 방어 |
 | **일반 API** | `/api` | `10r/s`, `burst=30 nodelay` | SPA 초기 동시 요청 및 모바일 공유 IP(NAT) 수용 |
-| **제외** | `/`, `/assets/`, `/sitemap-games.xml`, `/api/og/` | 제한 없음 | SEO 크롤러(Googlebot·Yeti), 광고 심사, SNS 미리보기 봇 보호 *(GA4는 브라우저→Google 직접 전송)* |
+| **제외** | `/`, `/assets/`, `/api/og/` | 제한 없음 | SEO 크롤러(Googlebot·Yeti), 광고 심사, SNS 미리보기 봇 보호 *(GA4는 브라우저→Google 직접 전송)* |
 
-- **내부 전용 경로 차단**: 크롤러 전용 수집 엔드포인트(`/api/internal`, `/api/v1/games/collect` 등)와 `/actuator`는 Nginx에서 `404`로 원천 차단하고, MySQL 포트는 호스트 `127.0.0.1:3306`으로만 바인딩하여 외부 노출을 제거했습니다.
+- **내부 및 미지원 경로 차단**: 크롤러 전용 수집 엔드포인트(`/api/internal`, `/api/v1/games/collect` 등), `/actuator`, 제거된 `/sitemap-games.xml`·`/.well-known/`·`/apple-app-site-association`은 외부 포트(`:80`)에서 `404`로 차단하고, MySQL 포트는 호스트 `127.0.0.1:3306`으로만 바인딩하여 외부 노출을 제거했습니다.
 
 ---
 

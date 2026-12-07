@@ -34,7 +34,7 @@
 - 🔍 **Meilisearch 하이브리드 검색:** 두벌식 QWERTY-자모·ASCII 초성·PS 스토어 동의어 튜닝으로 실전 검색 성공률을 **15.8% → 97.4%**(Top-1 **7.9% → 94.7%**)로 개선, 40MiB RAM 경량 운영 및 장애 시 MySQL 자동 폴백 → [상세](docs/ARCHITECTURE.md#1-6-meilisearch-하이브리드-검색-아키텍처--장애-격리)
 - 🗄️ **6-Cache 하이브리드 전략:** Redis 없이 Caffeine Cache 6개로 정적/동적 데이터를 분리 운영, `@Cacheable(sync = true)`로 캐시 스탬피드 방어 및 배치·변경 이벤트 기반 무효화 → [상세](docs/ARCHITECTURE.md)
 - 🕷️ **Playwright 수집 엔진:** CDP(WebSocket) 직접 통신 + 네트워크 레벨 리소스 차단 + 배치 단위 브라우저 재시작으로 1GB RAM 환경에서 안정적인 장시간 운영 → [상세](docs/ARCHITECTURE.md)
-- 🚀 **멀티 아키텍처 CI/CD:** GitHub Actions + Buildx로 AMD64/ARM64 네이티브 이미지를 동시 빌드·자동 배포 → [DEPLOYMENT.md](docs/DEPLOYMENT.md)
+- 🚀 **Blue-Green 무중단 배포 & 멀티 아키텍처 CI/CD:** 상시 `nginx-gateway` 분리로 Backend/Frontend 독립 Blue-Green 무중단 전환, ShedLock(MySQL) 스케줄러 중복 방지, 스모크 테스트·캐시 워밍, 10~20초 즉시 롤백 및 AMD64/ARM64 네이티브 동시 빌드 → [DEPLOYMENT.md](docs/DEPLOYMENT.md)
 - 💾 **자동 DB 백업 파이프라인:** mysqldump → gzip → Oracle Object Storage 스트리밍 업로드를 cron(매일 23:00 KST)으로 자동화. 7일치 보관 후 자동 삭제 → [RUNBOOK.md](docs/RUNBOOK.md#6-db-백업--복구)
 
 ---
@@ -60,10 +60,11 @@ graph TD
         
         %% Node 1: Brain (Main Server)
         subgraph Node_1 ["🖥️ Node 1: Brain Server"]
-            Caddy[Caddy Reverse Proxy]
-            Front[React App + Nginx]
-            SB[Spring Boot API]
-            MySQL[(MySQL DB)]
+            Caddy["Caddy (HTTPS + zstd/gzip)"]
+            GW["Nginx Gateway (Blue-Green Switch)"]
+            Front["React Static (Blue / Green)"]
+            SB["Spring Boot API (Blue / Green)"]
+            MySQL[(MySQL DB + ShedLock)]
             Meili[(🔍 Meilisearch)]
             Alloy[🕵️ Grafana Alloy]
         end
@@ -84,8 +85,9 @@ graph TD
 
         %% --- [Connections: Inbound] ---
         User ==>|HTTPS :443| Caddy
-        Caddy -->|:80| Front
-        Front -->|/api Proxy| SB
+        Caddy -->|:80| GW
+        GW -->|Static SPA| Front
+        GW -->|/api Proxy| SB
         
         %% --- [Connections: Internal Logic] ---
         SB <-->|JPA| MySQL
@@ -98,11 +100,12 @@ graph TD
         Py3 --"Playwright (CDP)"--> Browser3
         Browser -.->|ID Mapping| Cache
         Browser3 -.->|ID Mapping| Cache3
-        Py --"POST /collect & /rankings/update"--> SB
-        Py3 --"POST /collect"--> SB
+        Py --"POST /collect & /rankings/update (:8080)"--> GW
+        Py3 --"POST /collect (:8080)"--> GW
 
         %% --- [Connections: Outbound / Observability] ---
-        SB -.->|Logs & Metrics| Alloy
+        GW -.->|Metrics :18080| Alloy
+        SB -.->|Logs blue/green| Alloy
         Alloy -.->|Push Logic| Grafana
         
         %% --- [Connections: External APIs] ---
@@ -175,7 +178,7 @@ graph TD
 
 | 구분 | 기술 스택 |
 | :--- | :--- |
-| **Backend** | Java 25, Spring Boot 4.1, Spring Security, JPA / OpenFeign QueryDSL 7, Gradle 9, JUnit 5, Mockito |
+| **Backend** | Java 25, Spring Boot 4.1, Spring Security, JPA / OpenFeign QueryDSL 7, ShedLock 7, Gradle 9, JUnit 5, Mockito |
 | **Frontend** | React 19, TypeScript, Tailwind CSS, Vite, Axios |
 | **Data & Crawling** | Python 3.10, Playwright, Manual Stealth (JS Injection) |
 | **Database** | MySQL 8.0 |

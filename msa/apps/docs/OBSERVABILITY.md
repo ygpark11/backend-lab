@@ -82,14 +82,14 @@ deploy:
 
 Alloy가 어떻게 **App · Host · MySQL** 3계층 메트릭과 로그를 수집하고 전송하는지에 대한 핵심 설정입니다.
 
-### ① App 메트릭 수집 (Spring Boot Actuator)
-Spring Boot Actuator가 노출하는 엔드포인트를 30초 주기로 스크래핑합니다.
+### ① App 메트릭 수집 (Spring Boot Actuator — Blue-Green 무중단 스크래핑)
+상시 실행되는 `nginx-gateway`의 Docker 내부 전용 관측성 포트(`:18080`)를 통해 현재 Active(Blue/Green) 슬롯의 `/actuator/prometheus`를 30초 주기로 스크래핑합니다. 컨테이너가 전환되어도 단일 타겟으로 시계열이 연속 유지되므로 **Deadman Switch 오탐과 Grafana Active Series 증가를 동시에 방지**합니다.
 
 ```alloy
 prometheus.scrape "spring_app" {
     targets = [
-        // 같은 도커 네트워크에 있으므로 서비스명(catalog-service)으로 접근
-        {__address__ = "catalog-service:8080"},
+        // 상시 nginx-gateway 내부 관측성 포트(:18080)를 통해 현재 Active(Blue/Green) 슬롯을 무중단 스크래핑
+        {__address__ = "nginx-gateway:18080"},
     ]
     metrics_path    = "/actuator/prometheus"
     scrape_interval = "30s"
@@ -126,7 +126,7 @@ prometheus.exporter.mysql "pstracker_mysql" {
 ```
 
 ### ④ 로그 수집 (Loki File Read)
-서버에 쌓이는 로그 파일을 직접 읽어서 전송합니다.
+Blue/Green 두 JVM이 동시에 기동되는 오버랩 구간의 Logback 파일 경합·롤오버 손상을 막기 위해 슬롯별 로그 파일(`catalog-service-blue.log`, `catalog-service-green.log`)로 분리해 기록하며, Alloy는 `*.log` glob으로 두 슬롯 로그를 끊김 없이 수집합니다.
 
 ```alloy
 local.file_match "app_logs" {
