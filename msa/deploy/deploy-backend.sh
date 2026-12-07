@@ -18,15 +18,18 @@ backend_smoke_test() {
 
     # 1. Actuator Health UP 검증
     docker exec "${container}" bash -c \
-        "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 && resp=\$(cat <&3) && echo \"\$resp\" | head -n 1 | grep -q '200' && echo \"\$resp\" | grep -q '\"status\":\"UP\"'"
+        "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 && resp=\$(cat <&3) && echo \"\$resp\" | head -n 1 | grep -q '200' && echo \"\$resp\" | grep -q '\"status\":\"UP\"'" \
+        || return 1
 
     # 2. 실제 DB + QueryDSL 읽기 API 검증
     docker exec "${container}" bash -c \
-        "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /api/v1/games?size=1 HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 && head -n 1 <&3 | grep -q '200'"
+        "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /api/v1/games/search?size=1 HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 && head -n 1 <&3 | grep -q '200'" \
+        || return 1
 
     # 3. Caffeine 인사이트 캐시 사전 워밍 (전환 직후 콜드 스타트 지연 완화)
     docker exec "${container}" bash -c \
-        "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /api/v1/insights/summary HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 && head -n 1 <&3 | grep -q '200'"
+        "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /api/v1/insights/summary HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 && head -n 1 <&3 | grep -q '200'" \
+        || return 1
 
     log "스모크 테스트 통과 (${container})"
 }

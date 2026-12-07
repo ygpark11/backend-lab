@@ -6,7 +6,7 @@
 set -euo pipefail
 
 DURATION_SEC="${1:-90}"
-PUBLIC_URL="${2:-https://ps-signal.com/api/v1/games?size=1}"
+PUBLIC_URL="${2:-https://ps-signal.com/api/v1/games/search?size=1}"
 INTERNAL_URL="${3:-http://127.0.0.1:8080/actuator/health}"
 INTERVAL_SEC="${INTERVAL_SEC:-0.5}"
 

@@ -15,8 +15,8 @@ frontend_smoke_test() {
     local container="$1"
 
     log "프론트엔드 스모크 테스트 실행 (${container})..."
-    docker exec "${container}" wget -q -O /dev/null "http://127.0.0.1/healthz"
-    docker exec "${container}" wget -q -O - "http://127.0.0.1/" | grep -qi "<!doctype html"
+    docker exec "${container}" wget -q -O /dev/null "http://127.0.0.1/healthz" || return 1
+    docker exec "${container}" wget -q -O - "http://127.0.0.1/" | grep -qi "<!doctype html" || return 1
     log "프론트엔드 스모크 테스트 통과 (${container})"
 }
 
