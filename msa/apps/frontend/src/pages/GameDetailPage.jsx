@@ -24,6 +24,7 @@ import DefenseTrophyCard from '../components/DefenseTrophyCard';
 import StealthPanel from '../components/StealthPanel';
 import { differenceInCalendarDays, parseISO } from 'date-fns';
 import HelpModal from '../components/common/HelpModal';
+import NotFoundPage from './NotFoundPage';
 import {
     AlertCircle,
     AlertTriangle,
@@ -892,6 +893,7 @@ export default function GameDetailPage() {
 
     const [game, setGame] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [notFoundId, setNotFoundId] = useState(null);
     const [isLiked, setIsLiked] = useState(false);
     const [isDonationOpen, setIsDonationOpen] = useState(false);
     const [isTargetModalOpen, setIsTargetModalOpen] = useState(false);
@@ -948,8 +950,26 @@ export default function GameDetailPage() {
             } catch (err) {
                 if (ignore) return;
                 console.error(err);
-                toast.error("정보 로딩 실패");
-                navigate('/games');
+                const status = err?.response?.status;
+                if (status === 404 || status === 400) {
+                    if (isModal) {
+                        toast.error("삭제되었거나 존재하지 않는 게임입니다.");
+                        const bg = location.state?.background;
+                        navigate(bg ? `${bg.pathname}${bg.search}` : '/games', { replace: true });
+                    } else {
+                        // 삭제된 게임 ID 직접 접근 시 목록으로 리다이렉트하면 중복 페이지·Soft 404 유발 → noindex 404 렌더링
+                        setGame(null);
+                        setNotFoundId(id);
+                    }
+                } else {
+                    toast.error("정보 로딩 실패");
+                    if (isModal) {
+                        const bg = location.state?.background;
+                        navigate(bg ? `${bg.pathname}${bg.search}` : '/games', { replace: true });
+                    } else {
+                        navigate('/games', { replace: true });
+                    }
+                }
             } finally {
                 if (!ignore) setLoading(false);
             }
@@ -1128,6 +1148,10 @@ export default function GameDetailPage() {
     // 이전 게임이 계속 보이지 않도록, 새 게임 데이터 도착 전까지 미리보기를 표시
     const isShowingOtherGame = game && String(game.id) !== String(id);
 
+    if (String(notFoundId) === String(id)) {
+        return <NotFoundPage />;
+    }
+
     if (loading || (isModal && isShowingOtherGame && preview)) {
         if (isModal) {
             return (
@@ -1145,7 +1169,7 @@ export default function GameDetailPage() {
         }
         return <div className="pt-20 min-h-screen"><PSLoader /></div>;
     }
-    if (!game) return null;
+    if (!game) return isModal ? null : <NotFoundPage />;
 
     // 🎬 Shorts 촬영용 전체화면 카드 — /games/:id?view=shorts
     // 🎬 쇼츠 2.0 모션그래픽 — /games/:id?view=shorts-v2&ids=442,671,1744
