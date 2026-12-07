@@ -36,6 +36,13 @@ jobs:
               docker exec ps-tracker-gateway nginx -t
               docker exec ps-tracker-gateway nginx -s reload
               if [ "$(docker inspect -f "{{.State.Running}}" ps-tracker-caddy 2>/dev/null || echo false)" = "true" ]; then
-                docker exec ps-tracker-caddy caddy reload --config /etc/caddy/Caddyfile
+                HOST_HASH=$(sha256sum ./Caddyfile | awk "{print \$1}")
+                CONTAINER_HASH=$(docker exec ps-tracker-caddy sha256sum /etc/caddy/Caddyfile 2>/dev/null | awk "{print \$1}" || echo "")
+                if [ "$HOST_HASH" != "$CONTAINER_HASH" ]; then
+                  echo "Caddyfile inode 변경 감지 — Caddy 컨테이너 재생성..."
+                  docker compose -f docker-compose-brain.yml up -d --force-recreate caddy
+                else
+                  docker exec ps-tracker-caddy caddy reload --config /etc/caddy/Caddyfile
+                fi
               fi
             '
