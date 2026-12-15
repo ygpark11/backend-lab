@@ -54,6 +54,7 @@ app:
   auth:
     cookie-secure: true
     redirect-uri: https://ps-signal.com
+    local-auth-enabled: false
   cors:
     allowed-origins: https://ps-signal.com,https://www.ps-signal.com
 

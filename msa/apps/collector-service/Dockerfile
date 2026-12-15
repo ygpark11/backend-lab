@@ -21,6 +21,10 @@ RUN apt-get update && apt-get install -y \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# 3. 소스 복사 및 실행
-COPY . .
+# 3. 소스 복사 및 non-root 실행 환경 준비 (Playwright 공식 이미지 기본 pwuser UID 1000 사용)
+COPY --chown=pwuser:pwuser . .
+RUN mkdir -p /app/logs /app/data && chown -R pwuser:pwuser /app
+
+USER pwuser
+
 CMD ["python", "batch_crawler.py"]

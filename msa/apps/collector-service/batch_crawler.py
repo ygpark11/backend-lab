@@ -7,6 +7,7 @@ import threading
 import logging
 import traceback
 import gc
+import hmac
 import json
 import zlib
 from collections import Counter
@@ -138,7 +139,14 @@ def human_like_scroll(page):
     except: pass
 
 def verify_secret(req_data):
-    return req_data.get('secretKey') == CRAWLER_SECRET_KEY
+    if not CRAWLER_SECRET_KEY:
+        logger.error("CRAWLER_SECRET_KEY가 설정되지 않아 내부 요청을 거부합니다.")
+        return False
+    # X-Internal-Secret 헤더 우선 검증 (롤링 배포 중 하위 호환을 위해 본문 secretKey 폴백 허용)
+    provided = request.headers.get('X-Internal-Secret') or (req_data.get('secretKey') if isinstance(req_data, dict) else None)
+    if not isinstance(provided, str) or not provided:
+        return False
+    return hmac.compare_digest(provided, CRAWLER_SECRET_KEY)
 
 
 # --- [4. Python 레벨 워치독 (Playwright 이벤트 루프 교착 안전망)] ---

@@ -9,6 +9,7 @@ const client = axios.create({
     baseURL: BASE_URL,
     headers: {
         'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
     },
     withCredentials: true,
 });

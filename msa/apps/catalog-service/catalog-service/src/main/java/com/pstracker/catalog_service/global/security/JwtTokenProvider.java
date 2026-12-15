@@ -18,6 +18,7 @@ import javax.crypto.SecretKey;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Date;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -63,6 +64,7 @@ public class JwtTokenProvider {
 
         // Access Token 생성
         String accessToken = Jwts.builder()
+                .id(UUID.randomUUID().toString())           // jti: 동초 발급 시에도 고유성 보장
                 .subject(authentication.getName())          // payload "sub": "user@email.com"
                 .claim(AUTHORITIES_KEY, authorities)   // payload "auth": "ROLE_USER"
                 .claim(MEMBER_ID_KEY, memberId)
@@ -73,6 +75,7 @@ public class JwtTokenProvider {
 
         // Refresh Token 생성
         String refreshToken = Jwts.builder()
+                .id(UUID.randomUUID().toString())           // jti: Rotation 시 해시 충돌 방지
                 .subject(authentication.getName())
                 .claim(AUTHORITIES_KEY, authorities)
                 .claim(MEMBER_ID_KEY, memberId)

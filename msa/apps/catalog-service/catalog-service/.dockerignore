@@ -1,0 +1,28 @@
+# 민감 정보(로컬 전용 시크릿) — 이미지에 절대 포함되지 않도록 차단
+**/application-secret*.yml
+**/application-secret*.yaml
+**/application-secret*.properties
+**/firebase-service-account*.json
+.env
+.env.*
+
+# 빌드 산출물 및 캐시
+build/
+.gradle/
+out/
+target/
+
+# IDE 및 로컬 개발 도구
+.idea/
+.vscode/
+.claude/
+*.iml
+*.log
+hs_err_pid*.log
+replay_pid*.log
+
+# Git 및 문서
+.git/
+.gitignore
+README.md
+CLAUDE.md

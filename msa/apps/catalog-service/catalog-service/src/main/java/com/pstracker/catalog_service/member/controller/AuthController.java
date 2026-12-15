@@ -3,6 +3,8 @@ package com.pstracker.catalog_service.member.controller;
 import com.pstracker.catalog_service.global.security.AuthConstants;
 import com.pstracker.catalog_service.global.security.JwtToken;
 import com.pstracker.catalog_service.global.security.JwtTokenProvider;
+import com.pstracker.catalog_service.global.security.MemberPrincipal;
+import com.pstracker.catalog_service.global.security.RefreshTokenStore;
 import com.pstracker.catalog_service.member.dto.MemberLoginRequest;
 import com.pstracker.catalog_service.member.service.MemberService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.Arrays;
 
 @Slf4j
@@ -33,6 +36,7 @@ public class AuthController {
 
     private final MemberService memberService;
     private final JwtTokenProvider jwtTokenProvider;
+    private final RefreshTokenStore refreshTokenStore;
 
     @Value("${jwt.expiration.access}")
     private long accessTokenValidityTime;
@@ -51,13 +55,22 @@ public class AuthController {
         // 1. 서비스 로직은 그대로 사용 (인증 및 토큰 생성)
         JwtToken jwtToken = memberService.login(request);
 
-        // 2. Access Token 쿠키 생성
+        // Refresh Token 해시를 서버 저장소에 기록 (로그아웃 폐기 및 Rotation 추적용)
+        Authentication auth = jwtTokenProvider.getAuthentication(jwtToken.getRefreshToken());
+        MemberPrincipal principal = (MemberPrincipal) auth.getPrincipal();
+        refreshTokenStore.save(
+                principal.getMemberId(),
+                jwtToken.getRefreshToken(),
+                Instant.now().plusMillis(refreshTokenValidityTime)
+        );
+
+        // 2. Access/Refresh Token 쿠키 생성
         ResponseCookie accessTokenCookie = createTokenCookie(AuthConstants.ACCESS_TOKEN, jwtToken.getAccessToken(),
                 accessTokenValidityTime);
         ResponseCookie refreshTokenCookie = createTokenCookie(AuthConstants.REFRESH_TOKEN, jwtToken.getRefreshToken(),
                 refreshTokenValidityTime);
 
-        // 4. 응답 헤더에 설정
+        // 3. 응답 헤더에 설정
         response.addHeader(HttpHeaders.SET_COOKIE, accessTokenCookie.toString());
         response.addHeader(HttpHeaders.SET_COOKIE, refreshTokenCookie.toString());
 
@@ -65,22 +78,19 @@ public class AuthController {
     }
 
     /**
-     * 로그아웃 API
+     * 로그아웃 API (서버 저장소의 Refresh Token 즉시 폐기 + 브라우저 쿠키 삭제)
      */
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout(HttpServletResponse response) {
-        // Access Token 삭제
-        ResponseCookie accessTokenCookie = createTokenCookie(AuthConstants.ACCESS_TOKEN, "", 0);
-        ResponseCookie refreshTokenCookie = createTokenCookie(AuthConstants.REFRESH_TOKEN, "", 0);
+    public ResponseEntity<Void> logout(HttpServletRequest request, HttpServletResponse response) {
+        String refreshToken = getCookieValue(request, AuthConstants.REFRESH_TOKEN);
+        refreshTokenStore.revoke(refreshToken);
 
-        response.addHeader(HttpHeaders.SET_COOKIE, accessTokenCookie.toString());
-        response.addHeader(HttpHeaders.SET_COOKIE, refreshTokenCookie.toString());
-
+        clearAuthCookies(response);
         return ResponseEntity.ok().build();
     }
 
     /**
-     * 토큰 재발급 API
+     * 토큰 재발급 API (Refresh Token Rotation + 다중 탭 15초 유예 + 탈취 재사용 감지)
      */
     @PostMapping("/reissue")
     public ResponseEntity<Void> reissue(HttpServletRequest request, HttpServletResponse response) {
@@ -91,13 +101,43 @@ public class AuthController {
         }
 
         Authentication authentication = jwtTokenProvider.getAuthentication(refreshToken);
+        MemberPrincipal principal = (MemberPrincipal) authentication.getPrincipal();
         JwtToken newTokens = jwtTokenProvider.generateToken(authentication);
 
-        ResponseCookie newAccessTokenCookie = createTokenCookie(AuthConstants.ACCESS_TOKEN, newTokens.getAccessToken(),
-                accessTokenValidityTime);
+        RefreshTokenStore.RotationResult result = refreshTokenStore.rotate(
+                refreshToken,
+                principal.getMemberId(),
+                newTokens.getRefreshToken(),
+                Instant.now().plusMillis(refreshTokenValidityTime)
+        );
 
-        response.addHeader(HttpHeaders.SET_COOKIE, newAccessTokenCookie.toString());
-        return ResponseEntity.ok().build();
+        return switch (result) {
+            case ROTATED -> {
+                response.addHeader(HttpHeaders.SET_COOKIE,
+                        createTokenCookie(AuthConstants.ACCESS_TOKEN, newTokens.getAccessToken(), accessTokenValidityTime).toString());
+                response.addHeader(HttpHeaders.SET_COOKIE,
+                        createTokenCookie(AuthConstants.REFRESH_TOKEN, newTokens.getRefreshToken(), refreshTokenValidityTime).toString());
+                yield ResponseEntity.ok().build();
+            }
+            case GRACE_REUSE -> {
+                // 다중 탭 동시 재발급 경합: 이미 최신 Refresh 쿠키가 발급되었으므로 Access 쿠키만 갱신
+                response.addHeader(HttpHeaders.SET_COOKIE,
+                        createTokenCookie(AuthConstants.ACCESS_TOKEN, newTokens.getAccessToken(), accessTokenValidityTime).toString());
+                yield ResponseEntity.ok().build();
+            }
+            case COMPROMISED -> {
+                clearAuthCookies(response);
+                yield ResponseEntity.status(401).build();
+            }
+            case REJECTED -> ResponseEntity.status(401).build();
+        };
+    }
+
+    private void clearAuthCookies(HttpServletResponse response) {
+        ResponseCookie accessTokenCookie = createTokenCookie(AuthConstants.ACCESS_TOKEN, "", 0);
+        ResponseCookie refreshTokenCookie = createTokenCookie(AuthConstants.REFRESH_TOKEN, "", 0);
+        response.addHeader(HttpHeaders.SET_COOKIE, accessTokenCookie.toString());
+        response.addHeader(HttpHeaders.SET_COOKIE, refreshTokenCookie.toString());
     }
 
     private ResponseCookie createTokenCookie(String name, String value, long maxAge) {

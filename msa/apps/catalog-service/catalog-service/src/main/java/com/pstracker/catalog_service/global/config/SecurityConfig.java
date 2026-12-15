@@ -12,6 +12,8 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.factory.PasswordEncoderFactories;
+import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
@@ -39,15 +41,24 @@ public class SecurityConfig {
     @Value("${app.cors.allowed-origins:http://localhost:5173,http://localhost}")
     private List<String> allowedOrigins;
 
+    @Value("${app.auth.local-auth-enabled:true}")
+    private boolean localAuthEnabled;
+
     @Bean
     public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
+        // 추후 Argon2id 등 차세대 해시로 무중단 마이그레이션 가능한 DelegatingPasswordEncoder 사용
+        // 기존 prefix 없는 BCrypt 해시("$2a$...")도 하위 호환 검증되도록 기본 매처 지정
+        DelegatingPasswordEncoder delegating =
+                (DelegatingPasswordEncoder) PasswordEncoderFactories.createDelegatingPasswordEncoder();
+        delegating.setDefaultPasswordEncoderForMatches(new BCryptPasswordEncoder());
+        return delegating;
     }
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
 
         InternalSecurityFilter internalSecurityFilter = new InternalSecurityFilter(internalSecretKey);
+        CsrfOriginCheckFilter csrfOriginCheckFilter = new CsrfOriginCheckFilter(allowedOrigins);
 
         http
                 // 1. CSRF 비활성화
@@ -89,14 +100,17 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/members/me").permitAll()
                         .requestMatchers("/api/v1/members/me/**").authenticated()
 
+                        // 이메일/비밀번호 로컬 인증 (운영은 Google OAuth2 전용이므로 local-auth-enabled=false로 차단)
+                        .requestMatchers("/api/v1/members/signup", "/api/v1/auth/login")
+                        .access((authentication, context) ->
+                                new org.springframework.security.authorization.AuthorizationDecision(localAuthEnabled))
+
                         // 인증 없이 접근 허용
                         .requestMatchers(
                                 "/api/v1/games/**",
                                 "/api/og/**",
                                 "/api/internal/**",
                                 "/api/v1/subscriptions/**",
-                                "/api/v1/members/signup",
-                                "/api/v1/auth/login",
                                 "/api/v1/auth/reissue",
                                 "/actuator/**",
                                 "/favicon.ico",
@@ -113,8 +127,9 @@ public class SecurityConfig {
                         )
                         .successHandler(oAuth2AuthenticationSuccessHandler) // 2. 로그인 성공 시 토큰 발급
                 )
-                // JWT 필터를 ID/PW 필터 앞에 배치
+                // 내부 시크릿 -> 쿠키 CSRF Origin 검증 -> JWT 필터 순서로 배치
                 .addFilterBefore(internalSecurityFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(csrfOriginCheckFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider), UsernamePasswordAuthenticationFilter.class);
 
         return http.build();

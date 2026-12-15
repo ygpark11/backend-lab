@@ -20,6 +20,7 @@ import org.springframework.stereotype.Component;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.Collections;
 import java.util.Map;
 
@@ -42,6 +43,7 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
 
     private final JwtTokenProvider jwtTokenProvider;
     private final MemberRepository memberRepository;
+    private final RefreshTokenStore refreshTokenStore;
 
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response, Authentication authentication) throws IOException, ServletException {
@@ -68,8 +70,13 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
                 Collections.singleton(new SimpleGrantedAuthority(member.getRoleKey()))
         );
 
-        // 5. JWT 토큰 발급
+        // 5. JWT 토큰 발급 및 Refresh Token 해시 서버 저장
         JwtToken jwtToken = jwtTokenProvider.generateToken(newAuth);
+        refreshTokenStore.save(
+                member.getId(),
+                jwtToken.getRefreshToken(),
+                Instant.now().plusMillis(refreshTokenValidityTime)
+        );
 
         // 6. HttpOnly 쿠키 생성 (AccessToken)
         // 밀리초(ms) 단위를 초(s) 단위로 변환 (/ 1000)

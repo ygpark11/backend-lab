@@ -8,6 +8,7 @@ import com.pstracker.catalog_service.member.dto.MemberSignupRequest;
 import com.pstracker.catalog_service.member.service.MemberService;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -27,7 +28,7 @@ public class MemberController {
 
     // 회원가입
     @PostMapping("/signup")
-    public ResponseEntity<Long> signup(@RequestBody MemberSignupRequest request) {
+    public ResponseEntity<Long> signup(@Valid @RequestBody MemberSignupRequest request) {
         return ResponseEntity.ok(memberService.signup(request));
     }
 

@@ -32,6 +32,9 @@ public class HttpClientConfig {
     @Value("${crawler.secondary-url:}")
     private String crawlerSecondaryUrl;
 
+    @Value("${crawler.secret-key}")
+    private String crawlerSecretKey;
+
     private static final int CONNECT_TIMEOUT_SECONDS = 5;
     private static final int DEFAULT_READ_TIMEOUT_SECONDS = 30;
     private static final int GEMINI_READ_TIMEOUT_SECONDS = 120;
@@ -60,6 +63,7 @@ public class HttpClientConfig {
     private CollectorApiClient createCollectorClient(String baseUrl) {
         RestClient restClient = baseBuilder(CONNECT_TIMEOUT_SECONDS, DEFAULT_READ_TIMEOUT_SECONDS)
                 .baseUrl(baseUrl)
+                .defaultHeader("X-Internal-Secret", crawlerSecretKey)
                 .build();
         return HttpServiceProxyFactory
                 .builderFor(RestClientAdapter.create(restClient))

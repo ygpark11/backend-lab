@@ -54,7 +54,7 @@ igdb:
 jwt:
   secret: ${JWT_SECRET}
   expiration:
-    access: 3600000
+    access: 1800000
     refresh: 1209600000
 
 crawler:
@@ -64,6 +64,8 @@ crawler:
 
 app:
   base-url: https://ps-signal.com
+  auth:
+    local-auth-enabled: true
   cors:
     allowed-origins: http://localhost:5173,http://localhost
 
