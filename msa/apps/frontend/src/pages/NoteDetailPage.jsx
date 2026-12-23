@@ -153,50 +153,99 @@ const NoteDetailPage = () => {
                         </p>
                     )}
 
-                    {/* 에디토리얼 커버 포스터 스트립 */}
-                    {gallery.length > 0 && (
+                    {/* 에디토리얼 커버 & 핵심 요약: 단일 타이틀은 1:1 키아트 + 요약 2열 카드, 다중 타이틀은 3장 콜라주 */}
+                    {gallery.length === 1 ? (
                         <div className="relative rounded-3xl overflow-hidden border border-divider-strong bg-surface shadow-lg">
-                            <div className="relative h-44 sm:h-56 w-full overflow-hidden flex items-center justify-center gap-3 sm:gap-5 px-4">
-                                <PSGameImage
-                                    src={gallery[0]}
-                                    alt=""
-                                    width={640}
-                                    className="absolute inset-0 w-full h-full object-cover blur-md scale-110 opacity-45"
-                                />
-                                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-black/20" />
-                                {gallery.slice(0, 3).map((src, idx) => (
-                                    <div
-                                        key={`${src}-${idx}`}
-                                        className={`relative z-10 aspect-[3/4] rounded-xl overflow-hidden border border-white/25 shadow-2xl ${
-                                            gallery.length === 1
-                                                ? 'h-[86%]'
-                                                : idx === 1
-                                                    ? 'h-[86%] z-20'
-                                                    : idx === 0
-                                                        ? 'h-[74%] -rotate-2'
-                                                        : 'h-[74%] rotate-2'
-                                        }`}
-                                    >
-                                        <PSGameImage
-                                            src={src}
-                                            alt={note.title}
-                                            width={360}
-                                            className="w-full h-full object-cover"
-                                        />
+                            <PSGameImage
+                                src={gallery[0]}
+                                alt=""
+                                width={640}
+                                className="absolute inset-0 w-full h-full object-cover blur-2xl scale-125 opacity-10 dark:opacity-25 pointer-events-none select-none"
+                            />
+                            <div className="relative z-10 flex flex-col sm:flex-row items-center sm:items-stretch gap-5 sm:gap-6 p-4 sm:p-6">
+                                <div className="relative w-full max-w-[260px] sm:w-[220px] md:w-[240px] aspect-square rounded-2xl overflow-hidden border border-divider-strong dark:border-white/20 shadow-2xl shrink-0 bg-base">
+                                    <PSGameImage
+                                        src={gallery[0]}
+                                        alt={note.title}
+                                        priority
+                                        width={480}
+                                        className="w-full h-full object-cover"
+                                    />
+                                </div>
+
+                                <div className="w-full flex-1 min-w-0 flex flex-col justify-between gap-4 py-0.5 text-left">
+                                    <div className="space-y-2.5">
+                                        <p className="text-xs font-black tracking-wider uppercase text-ps-blue flex items-center gap-1.5">
+                                            <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                                            핵심 요약
+                                        </p>
+                                        {note.summary && (
+                                            <p className="text-sm sm:text-[15px] leading-7 text-primary font-medium">
+                                                {note.summary}
+                                            </p>
+                                        )}
                                     </div>
-                                ))}
+
+                                    {note.tags.length > 0 && (
+                                        <div className="flex flex-wrap gap-1.5 pt-3 border-t border-divider">
+                                            {note.tags.slice(0, 4).map((tag) => (
+                                                <span
+                                                    key={tag}
+                                                    className="text-[11px] font-bold text-secondary bg-base border border-divider px-2.5 py-0.5 rounded-full"
+                                                >
+                                                    #{tag}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
                             </div>
                         </div>
-                    )}
+                    ) : (
+                        <>
+                            {gallery.length > 1 && (
+                                <div className="relative rounded-3xl overflow-hidden border border-divider-strong bg-surface shadow-lg">
+                                    <div className="relative h-44 sm:h-56 w-full overflow-hidden flex items-center justify-center gap-3 sm:gap-5 px-4">
+                                        <PSGameImage
+                                            src={gallery[0]}
+                                            alt=""
+                                            width={640}
+                                            className="absolute inset-0 w-full h-full object-cover blur-md scale-110 opacity-45"
+                                        />
+                                        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-black/20" />
+                                        {gallery.slice(0, 3).map((src, idx) => (
+                                            <div
+                                                key={`${src}-${idx}`}
+                                                className={`relative z-10 aspect-[3/4] rounded-xl overflow-hidden border border-white/25 shadow-2xl ${
+                                                    idx === 1
+                                                        ? 'h-[86%] z-20'
+                                                        : idx === 0
+                                                            ? 'h-[74%] -rotate-2'
+                                                            : 'h-[74%] rotate-2'
+                                                }`}
+                                            >
+                                                <PSGameImage
+                                                    src={src}
+                                                    alt={note.title}
+                                                    width={360}
+                                                    className="w-full h-full object-cover"
+                                                />
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
 
-                    {note.summary && (
-                        <div className="p-4 sm:p-5 rounded-2xl bg-surface border border-divider-strong space-y-1.5 shadow-sm">
-                            <p className="text-xs font-black tracking-wider uppercase text-ps-blue flex items-center gap-1.5">
-                                <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-                                핵심 요약
-                            </p>
-                            <p className="text-sm leading-7 text-primary font-medium">{note.summary}</p>
-                        </div>
+                            {note.summary && (
+                                <div className="p-4 sm:p-5 rounded-2xl bg-surface border border-divider-strong space-y-1.5 shadow-sm">
+                                    <p className="text-xs font-black tracking-wider uppercase text-ps-blue flex items-center gap-1.5">
+                                        <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                                        핵심 요약
+                                    </p>
+                                    <p className="text-sm leading-7 text-primary font-medium">{note.summary}</p>
+                                </div>
+                            )}
+                        </>
                     )}
                 </header>
 

@@ -127,7 +127,7 @@ const NoteCoverVisual = ({ note, featured = false }) => {
                 </div>
             ) : (
                 <div className="relative z-10 h-full w-full flex items-center justify-center p-4">
-                    <div className="relative h-[88%] aspect-[3/4] rounded-xl overflow-hidden border border-white/25 shadow-2xl group-hover:scale-105 transition-transform duration-500 transform-gpu">
+                    <div className="relative h-[88%] aspect-square rounded-xl overflow-hidden border border-white/25 shadow-2xl group-hover:scale-105 transition-transform duration-500 transform-gpu">
                         <PSGameImage
                             src={gallery[0]}
                             alt={note.title}
