@@ -54,19 +54,21 @@ async function loadImage(src) {
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
 /**
- * @param {{ manifest: object, total: number, imageUrls: string[], renderMode: boolean, freezeAt: number|null }} opts
+ * @param {{ manifest: object, total: number, imageUrls: string[], extraSrcs?: string[], renderMode: boolean, freezeAt: number|null }} opts
+ *   extraSrcs: 포스터·배경 크기 외에 미리 디코딩할 이미지 주소 (전체 화면 키아트 등)
  * @returns {{ t: number, ready: boolean }}
  */
-export function useLongformRuntime({ manifest, total, imageUrls, renderMode, freezeAt }) {
+export function useLongformRuntime({ manifest, total, imageUrls, extraSrcs = [], renderMode, freezeAt }) {
     const [t, setT] = useState(freezeAt ?? 0);
     const [ready, setReady] = useState(false);
     const rafRef = useRef(null);
 
-    const imageKey = imageUrls.join('|');
+    const imageKey = [...imageUrls, ...extraSrcs].join('|');
     const readyPromise = useMemo(
         () => Promise.all([
             loadFont(),
             ...imageUrls.flatMap((url) => [loadImage(posterSrc(url)), loadImage(backdropSrc(url))]),
+            ...extraSrcs.map(loadImage),
         ]).then(nextFrame),
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [imageKey],

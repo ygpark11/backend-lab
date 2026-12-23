@@ -233,6 +233,15 @@ export function buildModel(game, { now = new Date(), final = false, index = null
     };
 }
 
+/**
+ * cold 인트로 화면 질문 [앞, 강조]. 대본도 같은 질문으로 끝나야 하므로 manifest에 question으로 내보낸다.
+ * ask=next 는 다음 할인 예상이 남아 있을 때만 적용한다 (방어력 씬이 답을 보여준다)
+ */
+export function introQuestion(model, ask) {
+    if (ask === 'next' && model.defense?.nextSale && !model.defense.nextSalePast) return ['이 할인,', '다음은 언제일까요?'];
+    return ['이 가격,', '지금 사도 될까요?'];
+}
+
 /** 파이프라인이 내레이션 대본을 쓸 때 쓰는 씬별 사실값 (화면 표시값과 동일) */
 export function sceneFacts(model, id) {
     const { meta, price, defense, quality, edition, verdict } = model;
@@ -275,12 +284,13 @@ export function sceneFacts(model, id) {
  * 효과음 큐 — 파이프라인이 사운드 디자인을 자동 배치할 수 있도록 연출 시점을 내보낸다.
  * type: whoosh | riser | impact | impactBig | tick | chime | spin | flip | shine | sting
  */
-export function buildCues(model, scenes) {
+export function buildCues(model, scenes, { cold = null } = {}) {
     const cues = [];
     const at = (scene, offset, type, extra = {}) => cues.push({ t: Math.round((scene.start + offset) * 1000) / 1000, type, scene: scene.id, ...extra });
     scenes.forEach((s, i) => {
         if (i > 0) at(s, -0.4, 'whoosh');
-        if (s.id === 'intro') { at(s, 0, 'riser'); at(s, 1.15, 'impact'); }
+        if (s.id === 'intro' && cold) at(s, cold.continued ? s.duration * 0.52 : 0.04, cold.continued ? 'whoosh' : 'impact');
+        if (s.id === 'intro' && !cold) { at(s, 0, 'riser'); at(s, 1.15, 'impact'); }
         if (s.id === 'price') {
             if (model.price.original) at(s, 1.0, 'tick', { duration: 1.4 });
             if (model.price.rate) at(s, 2.4, 'impact');

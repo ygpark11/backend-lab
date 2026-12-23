@@ -6,6 +6,8 @@
 // - Phase 3: 가격 신호등 슬롯 릴 판정 + 하단/우측 세이프존(y <= 1356, x <= 890) 엄수
 // - 0~1.5초: 첫 프레임(쇼츠 탭 썸네일)에 "마감일 · TOP 3" 훅 문구
 // - 마지막 게임 판정 착지 뒤 ps-signal.com 표기 (아웃트로는 durations에 outro:N을 넘길 때만)
+// - hook=hero 이면 Phase 1을 전체 화면 키아트 + 게임 이름 훅(ShortsHero)으로 바꾼다. Phase 2·3은 같다
+//   (labels=279:바이오하자드 RE:4|891:... 표시 이름, focus=279:0.57x0.25 인물 위치는 선택)
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
@@ -17,7 +19,9 @@ import { FONT_FAMILY, LF_CONTRACT_VERSION, posterSrc, useLongformRuntime, useSta
 import { Grain, SignalMark } from '../longform/primitives';
 import { Backdrop, Vignette } from '../longform/chrome';
 import { riseIn } from '../longform/motion';
+import { focusOf, keyArtSrc, parseFocus, parseLabels } from '../longform/artLayout';
 import { StatsRow, VerdictReelBanner } from './ShortsCharts';
+import { HERO_BADGE_AT, HERO_PRICE_AT, HeroPoster, HeroText } from './ShortsHero';
 
 export const SHORTS_W = 1080;
 export const SHORTS_H = 1920;
@@ -36,8 +40,9 @@ const STATS_AT = 2.65;
 const SPIN_DUR = 0.48;
 
 /** 판정은 슬롯 길이와 무관하게 3.1~3.6초에 시작하고, 착지 후 최소 2.4초는 화면에 머문다 */
-function slotTiming(duration, isFirst) {
+function slotTiming(duration, isFirst, hero) {
     const verdictAt = clamp(duration - 2.9, 3.1, 3.6);
+    if (hero) return { impactAt: HERO_PRICE_AT, atlAt: HERO_BADGE_AT, verdictAt, landAt: verdictAt + SPIN_DUR };
     return { impactAt: isFirst ? 0.14 : 0.32, atlAt: isFirst ? 0.32 : 0.55, verdictAt, landAt: verdictAt + SPIN_DUR };
 }
 
@@ -88,7 +93,7 @@ function buildShortsFacts(model) {
     };
 }
 
-function buildShortsManifest(models, durationsParam) {
+function buildShortsManifest(models, durationsParam, hero) {
     const { slots, outroDur } = parseSlotDurations(durationsParam, models.length);
     let cursor = 0;
     const gameScenes = models.map((model, i) => {
@@ -101,6 +106,7 @@ function buildShortsManifest(models, durationsParam) {
             end: Math.round((cursor + duration) * 1000) / 1000,
             duration,
             facts: buildShortsFacts(model),
+            ...(hero?.labels[model.gameId] && { displayTitle: hero.labels[model.gameId] }),
         };
         cursor += duration;
         return scene;
@@ -124,9 +130,9 @@ function buildShortsManifest(models, durationsParam) {
 
     gameScenes.forEach((s, i) => {
         const m = models[i];
-        const { impactAt, atlAt, landAt } = slotTiming(s.duration, i === 0);
+        const { impactAt, atlAt, landAt } = slotTiming(s.duration, i === 0, hero);
 
-        if (m.price.rate > 0) at(s, impactAt, 'impact');
+        if (m.price.rate > 0 || hero) at(s, impactAt, 'impact');
         if (m.price.atl === 'new' || m.price.atl === 'equal') at(s, atlAt, 'chime');
         at(s, DOCK_AT - 0.08, 'whoosh');
         if (m.quality?.meta || m.quality?.user || m.quality?.main) at(s, STATS_AT, 'tick', { duration: 0.6 });
@@ -139,6 +145,7 @@ function buildShortsManifest(models, durationsParam) {
     return {
         version: LF_CONTRACT_VERSION,
         kind: 'shorts-v2',
+        ...(hero && { style: 'hero' }),
         width: SHORTS_W,
         height: SHORTS_H,
         total: Math.round(cursor * 1000) / 1000,
@@ -293,9 +300,9 @@ const DOCK_COL_X = DOCK.x + DOCK.w + 32;
 const STATS_Y = 708;
 const VERDICT_Y = 980;
 
-function GameSlot({ model, lt, duration, isFirst, isLast = false, hasHook = false, slideY = 0, exitScale = 1, exitDim = 0, blur = 0 }) {
+function GameSlot({ model, lt, duration, isFirst, isLast = false, hasHook = false, hero = null, heroTag = null, slideY = 0, exitScale = 1, exitDim = 0, blur = 0 }) {
     const { meta, price, quality, verdict } = model;
-    const { impactAt, verdictAt, landAt } = slotTiming(duration, isFirst);
+    const { impactAt, verdictAt, landAt } = slotTiming(duration, isFirst, hero);
 
     const dockP = anim(lt, DOCK_AT, DOCK_DUR, ease.inOutCubic);
     const activeAccent = lt >= landAt ? verdict.color : NEUTRAL_ACCENT;
@@ -303,7 +310,7 @@ function GameSlot({ model, lt, duration, isFirst, isLast = false, hasHook = fals
     const sh2 = shake(lt, landAt, { duration: 0.32, amp: 11, freq: 40 });
 
     // Phase 1 히어로: 0프레임부터 선명한 할인가 + 스케일 팝
-    const heroScale = isFirst ? lerp(1.04, 1, anim(lt, 0, 0.22, ease.outQuart)) : 1;
+    const heroScale = isFirst && !hero ? lerp(1.04, 1, anim(lt, 0, 0.22, ease.outQuart)) : 1;
     const pricePop = isFirst
         ? lerp(1.1, 1, anim(lt, 0, 0.24, ease.outBack))
         : lerp(1.18, 1, anim(lt, 0.08, 0.28, ease.outBack));
@@ -332,7 +339,7 @@ function GameSlot({ model, lt, duration, isFirst, isLast = false, hasHook = fals
     const chipsP = anim(lt, PRICE_LAND_AT + 0.14, 0.34, ease.outBack);
     const flash = lt >= landAt ? Math.pow(1 - prog(lt, landAt, 0.4), 2) : 0;
 
-    const title = displayTitle(meta.title);
+    const title = hero?.labels[model.gameId] || displayTitle(meta.title);
     const priceText = fmt(price.current);
     const heroPriceFont = priceFontSize(priceText);
     const tSize = titleFontSize(title);
@@ -356,7 +363,7 @@ function GameSlot({ model, lt, duration, isFirst, isLast = false, hasHook = fals
 
             <div style={{ position: 'absolute', inset: 0, transform: `translate(${sh1.x + sh2.x}px, ${sh1.y + sh2.y}px) scale(${heroScale})` }}>
                 {/* Phase 1 상단 타이틀 (첫 게임은 이 자리를 훅 문구가 쓰고, 제목은 도킹 컬럼에서 나온다) */}
-                {!hasHook && <div style={{
+                {!hasHook && !hero && <div style={{
                     position: 'absolute', left: 64, right: 64, top: 206,
                     opacity: 1 - clamp(dockP * 1.8),
                     transform: `translateY(${dockP * -28}px)`,
@@ -373,8 +380,18 @@ function GameSlot({ model, lt, duration, isFirst, isLast = false, hasHook = fals
                     </div>
                 </div>}
 
+                {hero && (
+                    <HeroPoster
+                        meta={meta} focus={focusOf(model.gameId, hero.focus)} lt={lt} dockP={dockP} dock={DOCK} kenBurns={kenBurns}
+                        glow={activeAccent} borderColor={lt >= landAt ? alpha(verdict.color, 0.7) : 'rgba(255,255,255,0.22)'}
+                    />
+                )}
+                {hero && heroExit < 1 && (
+                    <HeroText title={title} price={price} lt={lt} exit={heroExit} dockP={dockP} tag={heroTag} badge={price.atl === 'new' || price.atl === 'equal' ? <AtlBadge atl={price.atl} size={42} /> : null} />
+                )}
+
                 {/* 포스터 카드 (Phase 1 대형 → Phase 2 좌상단 연속 모핑) */}
-                <div style={{
+                {!hero && <div style={{
                     position: 'absolute', left: posterX, top: posterY, width: posterW, height: posterH,
                     transform: `rotate(${posterRot}deg)`, transformOrigin: 'center center',
                 }}>
@@ -421,10 +438,10 @@ function GameSlot({ model, lt, duration, isFirst, isLast = false, hasHook = fals
                             -{price.rate}%
                         </div>
                     )}
-                </div>
+                </div>}
 
                 {/* Phase 1 대형 가격 — 도킹 때 제자리에서 줄어들며 사라지고, 포스터 옆에 다시 꽂힌다 */}
-                {heroExit < 1 && (
+                {!hero && heroExit < 1 && (
                     <div style={{
                         position: 'absolute', left: 64, right: 190, top: 1004,
                         display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center',
@@ -656,10 +673,11 @@ function OutroScene({ lt, slideY = 0 }) {
     );
 }
 
-function ShortsV2Stage({ models, renderMode, freezeAt, durationsParam }) {
-    const manifest = useMemo(() => buildShortsManifest(models, durationsParam), [models, durationsParam]);
+function ShortsV2Stage({ models, renderMode, freezeAt, durationsParam, hero }) {
+    const manifest = useMemo(() => buildShortsManifest(models, durationsParam, hero), [models, durationsParam, hero]);
     const imageUrls = useMemo(() => models.map((m) => m.meta.imageUrl).filter(Boolean), [models]);
-    const { t } = useLongformRuntime({ manifest, total: manifest.total, imageUrls, renderMode, freezeAt });
+    const extraSrcs = useMemo(() => (hero ? imageUrls.map(keyArtSrc) : []), [hero, imageUrls]);
+    const { t } = useLongformRuntime({ manifest, total: manifest.total, imageUrls, extraSrcs, renderMode, freezeAt });
     const scale = useStageScale(SHORTS_W, SHORTS_H);
 
     const endDate = models.map((m) => m.price.saleEndDate).filter(Boolean).sort()[0] ?? null;
@@ -678,9 +696,9 @@ function ShortsV2Stage({ models, renderMode, freezeAt, durationsParam }) {
     // 와이프 속도에 비례한 모션 블러 (세로 휩팬 느낌)
     const wipeBlur = Math.sin(wipeProg * Math.PI) * 7;
     // 0~1.5초: 첫 프레임(=쇼츠 탭 썸네일)에 "마감일 · TOP 3" 약속을 크게 걸었다가 HUD 자리로 넘긴다
-    const hookOut = anim(t, HOOK_HOLD, 0.35, ease.inOutCubic);
+    const hookOut = hero ? 1 : anim(t, HOOK_HOLD, 0.35, ease.inOutCubic);
     const hudBase = currentScene.id === 'outro' ? 0 : nextScene?.id === 'outro' ? 1 - wipeEase : 1;
-    const hudOpacity = hudBase * clamp((t - HOOK_HOLD - 0.15) / 0.3);
+    const hudOpacity = hudBase * clamp((t - (hero ? DOCK_AT : HOOK_HOLD) - 0.15) / 0.3);
     const hookTitle = models.every((m) => m.price.atl === 'new' || m.price.atl === 'equal')
         ? `역대 최저가 TOP ${models.length}`
         : `할인 추천 TOP ${models.length}`;
@@ -705,6 +723,8 @@ function ShortsV2Stage({ models, renderMode, freezeAt, durationsParam }) {
                         isFirst={activeIdx === 0}
                         isLast={activeIdx === models.length - 1}
                         hasHook={activeIdx === 0}
+                        hero={hero}
+                        heroTag={hero && activeIdx === 0 ? { date: hookDate, title: hookTitle } : null}
                         exitScale={lerp(1, 0.95, wipeEase)}
                         exitDim={wipeEase * 0.45}
                         blur={wipeBlur}
@@ -720,6 +740,7 @@ function ShortsV2Stage({ models, renderMode, freezeAt, durationsParam }) {
                             lt={0}
                             duration={nextScene.duration}
                             isFirst={false}
+                            hero={hero}
                             isLast={activeIdx + 1 === models.length - 1}
                             slideY={(1 - wipeEase) * SHORTS_H}
                             blur={wipeBlur}
@@ -757,6 +778,11 @@ export default function GameShortsV2({ firstGame }) {
         return () => { cancelled = true; };
     }, [idsParam, firstGame]);
 
+    // 모델이 바뀔 때만 새로 만들어야 매 프레임 manifest가 다시 계산되지 않는다
+    const hero = useMemo(() => (params.get('hook') === 'hero'
+        ? { labels: parseLabels(params.get('labels')), focus: parseFocus(params.get('focus')) }
+        : null), [params]);
+
     if (error) return <div style={{ color: '#fff', padding: 40 }}>쇼츠용 게임 데이터를 불러오지 못했습니다: {String(error.message || error)}</div>;
     if (!models) return null;
 
@@ -766,6 +792,7 @@ export default function GameShortsV2({ firstGame }) {
             renderMode={params.get('render') === '1'}
             freezeAt={params.has('t') ? Number(params.get('t')) : null}
             durationsParam={params.get('durations')}
+            hero={hero}
         />
     );
 }

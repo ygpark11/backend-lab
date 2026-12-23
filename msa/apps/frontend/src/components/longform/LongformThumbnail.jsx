@@ -4,6 +4,7 @@
 // 목록에서 168px 폭으로 줄어들어도 읽히도록 요소를 셋으로 줄였다: 가격 / "역대 최저가 N선" / 대표 게임 커버.
 // 표시 값은 모두 API 데이터다. "1위"·"사면 안 되는 게임" 같은 문구는 쓰지 않는다 (BUY_NOW만 다루는 영상이므로).
 // PS 심볼은 판정 칩의 ○ 하나만 판정 색(초록)으로 쓴다.
+// variant=hero|drop|lineup 이면 비교용 시안(ThumbnailVariants)을 그린다. 없으면 기존 화면이다.
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
@@ -13,6 +14,8 @@ import { BRAND_NAME, NEUTRAL_ACCENT, SALE_RED, cleanTitle, fmt } from './gameMod
 import { FONT_FAMILY, LF_CONTRACT_VERSION, posterSrc, useLongformRuntime, useStageScale } from './runtime';
 import { Grain, PsSymbol, SignalMark } from './primitives';
 import { Backdrop, Vignette } from './chrome';
+import { keyArtSrc, parseFocus } from './artLayout';
+import ThumbnailVariant from './ThumbnailVariants';
 
 const GREEN = '#22c55e';
 const POSTER_W = 580;
@@ -27,12 +30,13 @@ function toThumbGame(g) {
         original: g.originalPrice,
         rate: g.discountRate > 0 ? g.discountRate : 0,
         atlNew: Boolean(g.isAllTimeLowNew),
+        atl: Boolean(g.isAllTimeLowNew) || (g.lowestPrice > 0 && g.currentPrice <= g.lowestPrice),
         buyNow: g.priceVerdict === 'BUY_NOW',
         saleEndDate: g.saleEndDate || null,
     };
 }
 
-function ThumbnailStage({ games, main, label }) {
+function ThumbnailStage({ games, main, label, variant, overrides }) {
     const endDate = games.map((g) => g.saleEndDate).filter(Boolean).sort()[0] ?? null;
     const endLabel = endDate ? `${Number(endDate.slice(5, 7))}월 ${Number(endDate.slice(8, 10))}일 마감` : '기간 한정';
     const { id: mainId, current: currentPrice, rate: discountRate } = main;
@@ -47,10 +51,13 @@ function ThumbnailStage({ games, main, label }) {
         transition: 0,
         scenes: [],
         cues: [],
+        ...(variant && { style: variant }),
         facts: { count: gameCount, saleEndDate: endDate, mainId, currentPrice, discountRate },
-    }), [gameCount, endDate, mainId, currentPrice, discountRate]);
+    }), [gameCount, endDate, mainId, currentPrice, discountRate, variant]);
 
-    const { ready } = useLongformRuntime({ manifest, total: 1, imageUrls: [main.imageUrl].filter(Boolean), renderMode: true, freezeAt: 0 });
+    const imageUrls = [main.imageUrl].filter(Boolean);
+    const extraSrcs = variant ? games.map((g) => keyArtSrc(g.imageUrl)).filter(Boolean) : [];
+    const { ready } = useLongformRuntime({ manifest, total: 1, imageUrls, extraSrcs, renderMode: true, freezeAt: 0 });
     const scale = useStageScale(STAGE_W, STAGE_H);
 
     const priceText = fmt(main.current);
@@ -63,6 +70,7 @@ function ThumbnailStage({ games, main, label }) {
                 position: 'relative', width: STAGE_W, height: STAGE_H, flexShrink: 0, overflow: 'hidden',
                 transform: `scale(${scale})`, fontFamily: FONT_FAMILY, color: '#fff', userSelect: 'none', WebkitFontSmoothing: 'antialiased',
             }}>
+                {variant ? <ThumbnailVariant variant={variant} games={games} main={main} overrides={overrides} /> : <>
                 <Backdrop t={6} imageUrl={main.imageUrl} accent={NEUTRAL_ACCENT} />
 
                 {/* 좌측: 브랜드 / 마감 / 게임명 / 가격 / 헤드라인 */}
@@ -122,6 +130,7 @@ function ThumbnailStage({ games, main, label }) {
 
                 <Vignette />
                 <Grain t={0} />
+                </>}
             </div>
         </div>,
         document.body,
@@ -150,5 +159,5 @@ export default function LongformThumbnail({ firstGame }) {
 
     const mainId = Number(params.get('main')) || games[0].id;
     const main = games.find((g) => g.id === mainId) ?? games[0];
-    return <ThumbnailStage games={games} main={main} label={params.get('label')} />;
+    return <ThumbnailStage games={games} main={main} label={params.get('label')} variant={params.get('variant')} overrides={parseFocus(params.get('focus'))} />;
 }

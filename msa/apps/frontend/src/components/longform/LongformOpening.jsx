@@ -3,6 +3,7 @@
 // ids 순서대로 커버를 깔고, 마감일·게임 수·최대 할인율로 첫 몇 초 안에 영상의 가치를 보여준다.
 // 첫 화면 이탈을 줄이기 위해 로고 스팅 없이 커버가 바로 날아드는 장면으로 시작한다.
 // 렌더 계약(render=1, seek, manifest, durations=opening:12)은 GameLongformCard와 같다.
+// open=cold 이면 1번 게임 가격을 1초 안에 공개하는 ColdOpening을 그린다.
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
@@ -14,6 +15,8 @@ import { FONT_FAMILY, LF_CONTRACT_VERSION, posterSrc, useLongformRuntime, useSta
 import { Grain, KineticText, SignalMark } from './primitives';
 import { riseIn, slideIn } from './motion';
 import { Backdrop, Vignette } from './chrome';
+import { parseFocus, parseLabels } from './artLayout';
+import ColdOpening from './ColdOpening';
 
 const COVER_W = 214;
 const COVER_H = 285;
@@ -25,8 +28,10 @@ function toOpeningGame(g) {
         title: cleanTitle(g.title),
         imageUrl: g.imageUrl,
         current: g.currentPrice,
+        original: g.originalPrice,
         rate: g.discountRate > 0 ? g.discountRate : 0,
         atlNew: Boolean(g.isAllTimeLowNew),
+        atl: Boolean(g.isAllTimeLowNew) || (g.lowestPrice > 0 && g.currentPrice <= g.lowestPrice),
         saleEndDate: g.saleEndDate || null,
     };
 }
@@ -40,7 +45,7 @@ function buildOpeningFacts(games, now) {
         daysLeft: daysLeft !== null && daysLeft >= 0 ? daysLeft : null,
         maxDiscount: Math.max(0, ...games.map((g) => g.rate)),
         allTimeLowNewCount: games.filter((g) => g.atlNew).length,
-        games: games.map((g) => ({ id: g.id, title: g.title, currentPrice: g.current, discountRate: g.rate })),
+        games: games.map((g) => ({ id: g.id, title: g.title, currentPrice: g.current, originalPrice: g.original, discountRate: g.rate })),
     };
 }
 
@@ -182,6 +187,7 @@ export default function LongformOpening({ firstGame }) {
     const idsParam = params.get('ids') || String(firstGame.id);
     const [games, setGames] = useState(null);
     const [error, setError] = useState(null);
+    const facts = useMemo(() => (games ? buildOpeningFacts(games, new Date()) : null), [games]);
 
     useEffect(() => {
         let cancelled = false;
@@ -196,6 +202,19 @@ export default function LongformOpening({ firstGame }) {
         return <div style={{ color: '#fff', padding: 40 }}>오프닝용 게임 데이터를 불러오지 못했습니다: {String(error.message || error)}</div>;
     }
     if (!games) return null;
+    if (params.get('open') === 'cold') {
+        return (
+            <ColdOpening
+                games={games}
+                facts={facts}
+                labels={parseLabels(params.get('labels'))}
+                overrides={parseFocus(params.get('focus'))}
+                renderMode={params.get('render') === '1'}
+                freezeAt={params.has('t') ? Number(params.get('t')) : null}
+                durationsParam={params.get('durations')}
+            />
+        );
+    }
     return (
         <OpeningStage
             games={games}

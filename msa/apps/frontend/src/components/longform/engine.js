@@ -79,7 +79,7 @@ export function alpha(hex, a) {
 // 씬 길이는 파이프라인이 내레이션(TTS) 길이에 맞춰 ?durations= 로 넘긴다. 없으면 기본값.
 // minDuration은 핵심 연출이 끝까지 보이기 위한 최소 길이 (이보다 짧게 요청되면 늘린다).
 export const SCENE_DEFS = {
-    opening: { label: '오프닝', defaultDuration: 12, minDuration: 8 },
+    opening: { label: '오프닝', defaultDuration: 5, minDuration: 4.5 },
     intro:   { label: '인트로', defaultDuration: 6,  minDuration: 4.5 },
     price:   { label: '가격',   defaultDuration: 11, minDuration: 7 },
     defense: { label: '방어력', defaultDuration: 9,  minDuration: 6 },

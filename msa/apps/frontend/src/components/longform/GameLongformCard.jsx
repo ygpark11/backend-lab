@@ -6,17 +6,20 @@
 //   index=3&count=7             "GAME 03 / 07" 표시 (선택)
 //   render=1                    프레임 단위 렌더 모드 — window.__LF.seek(t)로만 시간이 흐름
 //   t=12.5                      미리보기에서 특정 시각 고정 (디버그)
+//   open=cold                   로고 암전 없는 인트로 (label=표시 이름, focus=게임ID:0.7x0.27, ask=next 선택)
 // 파이프라인 계약은 shorts-automation/docs/LONGFORM_RENDER_CONTRACT.md 참고
 import React, { useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { STAGE_H, STAGE_W, TRANSITION, anim, buildTimeline, mixHex, parseDurations, shake, visibleScenes } from './engine';
-import { NEUTRAL_ACCENT, buildCues, buildModel, sceneFacts } from './gameModel';
+import { NEUTRAL_ACCENT, buildCues, introQuestion, buildModel, sceneFacts } from './gameModel';
 import { FONT_FAMILY, LF_CONTRACT_VERSION, useLongformRuntime, useStageScale } from './runtime';
 import { Grain } from './primitives';
 import { Backdrop, BrandBug, LowerThird, ProgressHud, Vignette, WipeOutline } from './chrome';
 import { WIPE_SHAPES, cameraTransform, wipeClip } from './transitions';
+import { focusOf, keyArtSrc, parseFocus } from './artLayout';
 import IntroScene from './scenes/IntroScene';
+import ColdIntroScene from './scenes/ColdIntroScene';
 import PriceScene from './scenes/PriceScene';
 import DefenseScene from './scenes/DefenseScene';
 import QualityScene from './scenes/QualityScene';
@@ -41,8 +44,10 @@ const IMPACTS = {
     verdict: [{ at: VERDICT_LAND, amp: 24, duration: 0.6 }],
 };
 
-function sceneShake(id, lt) {
-    return (IMPACTS[id] ?? []).reduce((acc, imp) => {
+function sceneShake(id, lt, cold) {
+    // cold 인트로는 1번 게임이면 오프닝에서 이어지므로 흔들지 않고, 나머지는 하드컷 순간에 흔든다
+    const impacts = cold && id === 'intro' ? (cold.continued ? [] : [{ at: 0.04, amp: 12 }]) : IMPACTS[id] ?? [];
+    return impacts.reduce((acc, imp) => {
         const s = shake(lt, imp.at, { amp: imp.amp, duration: imp.duration });
         return { x: acc.x + s.x, y: acc.y + s.y };
     }, { x: 0, y: 0 });
@@ -63,12 +68,19 @@ export default function GameLongformCard({ game, showOutro = false }) {
         () => buildModel(game, { now, final: showOutro, index, count }),
         [game, now, showOutro, index, count],
     );
+    const cold = useMemo(() => (params.get('open') === 'cold' ? {
+        label: params.get('label') || null,
+        focus: focusOf(game.id, parseFocus(params.get('focus'))),
+        question: introQuestion(model, params.get('ask')),
+        continued: index === 1,
+    } : null), [params, game.id, index, model]);
     const timeline = useMemo(
         () => buildTimeline(model.sceneIds, parseDurations(durationsParam)),
         [model.sceneIds, durationsParam],
     );
     const manifest = useMemo(() => ({
         version: LF_CONTRACT_VERSION,
+        ...(cold && { style: 'cold' }),
         gameId: model.gameId,
         title: model.meta.title,
         verdict: model.verdict.key,
@@ -78,11 +90,12 @@ export default function GameLongformCard({ game, showOutro = false }) {
         transition: TRANSITION,
         scenes: timeline.scenes.map((s) => ({
             id: s.id, label: s.label, start: s.start, end: s.end, duration: s.duration, facts: sceneFacts(model, s.id),
+            ...(cold && s.id === 'intro' && { displayTitle: cold.label ?? model.meta.title, question: cold.question.join(' ') }),
         })),
-        cues: buildCues(model, timeline.scenes),
-    }), [model, timeline]);
+        cues: buildCues(model, timeline.scenes, { cold }),
+    }), [model, timeline, cold]);
 
-    const { t } = useLongformRuntime({ manifest, total: timeline.total, imageUrls: [game.imageUrl], renderMode, freezeAt });
+    const { t } = useLongformRuntime({ manifest, total: timeline.total, imageUrls: [game.imageUrl], extraSrcs: cold ? [keyArtSrc(game.imageUrl)] : [], renderMode, freezeAt });
     const scale = useStageScale(STAGE_W, STAGE_H);
 
     // 판정 착지 순간부터 무대 전체 강조색이 판정 색으로 물든다
@@ -104,15 +117,15 @@ export default function GameLongformCard({ game, showOutro = false }) {
                 <Backdrop t={t} imageUrl={model.meta.imageUrl} accent={accent} />
 
                 {visible.map(({ scene, index: i, lt, wipe }) => {
-                    const Scene = SCENE_COMPONENTS[scene.id];
+                    const Scene = cold && scene.id === 'intro' ? ColdIntroScene : SCENE_COMPONENTS[scene.id];
                     const shape = WIPE_SHAPES[(i - 1 + WIPE_SHAPES.length) % WIPE_SHAPES.length];
                     const wiping = wipe != null;
                     return (
                         <div key={scene.id} style={{ position: 'absolute', inset: 0, clipPath: wiping ? wipeClip(shape, wipe) : undefined }}>
                             {/* 와이프 중에는 들어오는 씬 아래에 같은 배경을 깔아 나가는 씬이 비치지 않게 한다 */}
                             {wiping && <Backdrop t={t} imageUrl={model.meta.imageUrl} accent={accent} />}
-                            <div style={{ position: 'absolute', inset: 0, transform: cameraTransform(lt, scene.duration, sceneShake(scene.id, lt)) }}>
-                                <Scene lt={lt} dur={scene.duration} model={model} accent={accent} nowMs={model.nowMs} />
+                            <div style={{ position: 'absolute', inset: 0, transform: cameraTransform(lt, scene.duration, sceneShake(scene.id, lt, cold)) }}>
+                                <Scene lt={lt} dur={scene.duration} model={model} accent={accent} nowMs={model.nowMs} cold={cold} />
                             </div>
                         </div>
                     );
