@@ -6,7 +6,7 @@ category: SALE_BRIEFING
 publishedAt: 2026-12-04
 updatedAt: 2026-12-04
 readMinutes: 5
-featured: true
+featured: false
 highlightStat: 최대 -85% · 12,570원
 coverImage: https://image.api.playstation.com/vulcan/ap/rnd/202308/3005/4a13ce96b9aee645c5e513658e93d7a19da511e7ef3501d9.png
 coverGallery: [https://image.api.playstation.com/vulcan/ap/rnd/202406/0500/80ecf657918558eeef8da3ee4cef326e4517d34e6c69d950.jpg, https://image.api.playstation.com/vulcan/ap/rnd/202308/3005/4a13ce96b9aee645c5e513658e93d7a19da511e7ef3501d9.png, https://image.api.playstation.com/vulcan/ap/rnd/202306/1301/b9f6d1d4f5e28ea38da17327d7b1063368da75e837df2854.jpg]

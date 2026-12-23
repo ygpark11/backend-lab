@@ -98,7 +98,7 @@ const NoteDetailPage = () => {
                         width={640}
                         className="absolute inset-0 w-full h-full object-cover opacity-20 dark:opacity-30 blur-[14px] scale-110"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-base via-base/80 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-base to-transparent" />
                 </div>
             )}
 

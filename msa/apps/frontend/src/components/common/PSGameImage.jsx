@@ -56,7 +56,7 @@ const PSGameImage = ({ src, alt = '', className = '', priority = false, width })
         <>
             {/* 1. 로딩 대기 플레이스홀더 (시커먼 빈 화면 방지: 은은한 PS 4대 심볼 모노톤 워터마크) */}
             {!isLoaded && !prevSrc && (
-                <div className={`absolute inset-0 flex items-center justify-center bg-surface/80 border border-divider/40 pointer-events-none ${className}`}>
+                <div className={`absolute inset-0 flex items-center justify-center bg-surface pointer-events-none ${className}`}>
                     <div className="grid grid-cols-2 gap-2 sm:gap-2.5 opacity-15">
                         <Triangle size={18} className="text-muted" />
                         <Circle size={18} className="text-muted" />
